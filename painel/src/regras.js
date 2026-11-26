@@ -15,8 +15,8 @@ export const CLASSES = [
 export const SERVICOS = [
   { id: "maps", nome: "Google Maps" },
   { id: "site", nome: "Site" },
-  { id: "desenvolvimento", nome: "Desenvolvimento" },
 ];
+const SERVICOS_VALIDOS = new Set(SERVICOS.map((s) => s.id));
 export const TIPOS_CONTATO = ["ligacao", "whatsapp", "visita", "email", "anotacao"];
 export const NOMES_REDES = {
   instagram: "Instagram", facebook: "Facebook", tiktok: "TikTok", youtube: "YouTube",
@@ -46,7 +46,6 @@ export function ehCelular(telefone) {
 const TEXTOS_SERVICO = {
   maps: "vi o perfil de vocês no Google Maps e tenho algumas ideias para ele aparecer melhor para quem procura na região.",
   site: "vi vocês no Google Maps e reparei que ainda não têm um site próprio. Trabalho justamente com isso aqui na região.",
-  desenvolvimento: "vi vocês no Google Maps e trabalho com automações de atendimento e agendamento para negócios da região.",
 };
 
 export function mensagemInicial(lead, seuNome) {
@@ -72,6 +71,8 @@ export function enriquecer(lead, seuNome) {
   const mensagem = mensagemInicial(lead, seuNome);
   return {
     ...lead,
+    // Leads analisados antes da mudança podem ter "desenvolvimento": some até a próxima análise
+    oportunidades: (lead.oportunidades || []).filter((o) => SERVICOS_VALIDOS.has(o.servico)),
     situacao_rotulo: SITUACOES[lead.situacao_site] || "",
     mensagem,
     link_whatsapp: linkWhatsapp(lead, mensagem),

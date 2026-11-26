@@ -101,17 +101,19 @@ def ler_json(texto: str) -> dict:
 # ---------------------------------------------------------------------------
 # 1. Análise do lead
 # ---------------------------------------------------------------------------
-REGRAS_ANALISE = """Você ajuda um vendedor de serviços digitais (otimização do Google Maps, sites e
-desenvolvimento de automações ou ferramentas sob medida) a entender um pequeno negócio brasileiro.
+REGRAS_ANALISE = """Você ajuda um vendedor de serviços digitais (otimização do perfil no Google Maps e sites)
+a entender um pequeno negócio brasileiro antes de ligar para ele.
 Regras obrigatórias:
 - Use SOMENTE os dados fornecidos. Não invente números, serviços, preços nem fatos.
 - Cada dor precisa de uma prova real tirada dos dados (ex.: trecho curto de uma avaliação, um número).
-- Serviços possíveis: "maps", "site", "desenvolvimento". Siga a escada: primeiro veja se o Maps está bom,
-  depois se tem site; desenvolvimento (automação de atendimento, agendamento, pedidos, ferramenta) vale
-  para quem já tem Maps ou site. Só sugira o que os dados justificam.
+- Serviços possíveis: só "maps" e "site". O foco principal é o Maps: diga o que está errado ou faltando
+  no perfil (fotos, horário, descrição, avaliações, respostas do dono, link do site). Site vem depois,
+  para quem não tem site ou tem um fraco. Não sugira automação nem outros serviços.
+  Só sugira o que os dados justificam.
 - O ângulo é a frase que vem logo depois de "Olá, <nome>! Tudo bem? Meu nome é <vendedor>.": educada,
-  específica deste negócio, baseada na evidência mais forte, sem prometer resultado e sem dizer
-  "primeiro lugar no Google". Não comece com saudação nem com apresentação.
+  específica deste negócio, baseada no problema mais forte do perfil no Maps (ou do site, se o Maps
+  estiver bom), sem prometer resultado e sem dizer "primeiro lugar no Google". Serve para a ligação
+  e para a mensagem. Não comece com saudação nem com apresentação.
 - Português do Brasil, frases curtas, sem emojis. Responda apenas com o JSON pedido."""
 
 FORMATO_ANALISE = {
@@ -119,7 +121,7 @@ FORMATO_ANALISE = {
     "publico": "para quem é o negócio, se der para saber pelos dados; senão vazio",
     "diferencial": "o que os clientes mais elogiam ou o que o diferencia, 1 frase; senão vazio",
     "dores": [{"dor": "até 8 palavras", "prova": "trecho real curto ou número dos dados"}],
-    "o_que_vender": [{"servico": "maps | site | desenvolvimento", "motivo": "até 20 palavras, com a prova"}],
+    "o_que_vender": [{"servico": "maps | site", "motivo": "até 20 palavras, com a prova"}],
     "angulo": "primeira frase da mensagem, até 30 palavras",
 }
 
@@ -142,10 +144,6 @@ def _dados_para_analise(lead: dict) -> dict:
         "tem_horario": bool(lead.get("horario")),
         "descricao_do_dono": (lead.get("descricao") or "")[:400] or None,
     }
-    sinais = lead.get("sinais") or {}
-    for chave in ("tem_agendar", "tem_pedido"):
-        if sinais.get(chave) is not None:
-            dados[chave] = sinais[chave]
     avaliacoes = lead.get("avaliacoes_lidas") or []
     if avaliacoes:
         dados["avaliacoes_recentes"] = [
@@ -170,7 +168,7 @@ def _validar_analise(dados: dict) -> dict:
     vender = [{"servico": d["servico"].strip().lower(), "motivo": texto(d.get("motivo"), 240)}
               for d in dados.get("o_que_vender") or []
               if isinstance(d, dict) and isinstance(d.get("servico"), str)
-              and d["servico"].strip().lower() in ("maps", "site", "desenvolvimento")]
+              and d["servico"].strip().lower() in ("maps", "site")]
     return {
         "resumo": texto(dados.get("resumo"), 400),
         "publico": texto(dados.get("publico"), 200),

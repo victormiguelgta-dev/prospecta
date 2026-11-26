@@ -159,7 +159,6 @@ code { font-family: var(--mono); font-size: 0.9em; background: var(--superficie-
 }
 .servico-maps { background: var(--maps-fundo); color: var(--maps); }
 .servico-site { background: var(--site-fundo); color: var(--site); }
-.servico-desenvolvimento { background: var(--dev-fundo); color: var(--dev); }
 .servico.forca-baixa { opacity: 0.6; }
 .servico.principal { border-color: currentColor; }
 .redes { display: inline-flex; flex-wrap: wrap; gap: 4px; }

@@ -1,7 +1,7 @@
 // Pequenos selos reaproveitados no quadro, nas listas e no detalhe do lead.
 
 export const NOMES_CLASSE = { potencial: "Potencial", talvez: "Talvez", pouco: "Pouco potencial" };
-export const NOMES_SERVICO = { maps: "Maps", site: "Site", desenvolvimento: "Desenvolvimento" };
+export const NOMES_SERVICO = { maps: "Maps", site: "Site" };
 export const NOMES_FORCA = { alta: "alta", media: "média", baixa: "baixa" };
 export const SIGLAS_REDE = {
   instagram: "IG", facebook: "FB", tiktok: "TT", youtube: "YT",

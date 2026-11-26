@@ -33,7 +33,8 @@ def test_lead_novo_e_classificado(banco, sem_ia):
     assert lead["nome"] == "Barbearia do Zé"
     assert lead["etapa"] == "lead_novo" and lead["estado"] == "ativo"
     assert lead["classe"] == "potencial"
-    assert {o["servico"] for o in lead["oportunidades"]} >= {"site", "desenvolvimento"}
+    assert [o["servico"] for o in lead["oportunidades"]] == ["maps", "site"]
+    assert lead["servico_principal"] == "maps"
     assert lead["analisado_em"]
 
 

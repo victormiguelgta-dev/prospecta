@@ -1,19 +1,21 @@
 """
 O que cada cliente pode comprar de você, sempre com a prova.
 
-São três serviços, avaliados nesta ordem (a "escada"):
-  1. maps            - o perfil do Google Maps está fraco ou mal cuidado;
-  2. site            - não tem site, só tem rede social, ou o site é fraco;
-  3. desenvolvimento - já tem Maps e/ou site: automação ou ferramenta sob medida.
+São dois serviços, nesta ordem de prioridade:
+  1. maps - o perfil do Google Maps está fraco ou mal cuidado (o carro-chefe: mais fácil de vender);
+  2. site - não tem site, só tem rede social, ou o site é fraco.
+
+Automação não é classificada pelo sistema: se aparecer uma brecha conversando com o
+cliente, ela vai para o histórico da ficha.
 
 Cada oportunidade sai com a força (alta, média, baixa), o motivo em uma frase
 e as evidências que o bot viu na ficha. Sem evidência, não há oportunidade.
 Tudo aqui são regras em Python: grátis e sempre com o mesmo resultado.
 """
-from .limpeza import NOMES_REDES, dominio, eh_celular, normalizar_whatsapp
+from .limpeza import NOMES_REDES, dominio
 
-SERVICOS = ["maps", "site", "desenvolvimento"]
-NOMES_SERVICOS = {"maps": "Google Maps", "site": "Site", "desenvolvimento": "Desenvolvimento"}
+SERVICOS = ["maps", "site"]
+NOMES_SERVICOS = {"maps": "Google Maps", "site": "Site"}
 FORCAS = {"alta": 3, "media": 2, "baixa": 1}
 
 # Penalidades da Saúde do Maps (0 a 100). Um sinal desconhecido nunca tira pontos.
@@ -78,16 +80,6 @@ def saude_maps(lead: dict) -> tuple:
     return nota_saude, [texto for _, texto in sorted(problemas, key=lambda p: -p[0])]
 
 
-def queixas_de_atendimento(lead: dict, palavras: list) -> list:
-    """Avaliações que reclamam de atendimento, demora ou de não conseguir falar com o negócio."""
-    achadas = []
-    for avaliacao in lead.get("avaliacoes_lidas") or []:
-        texto = (avaliacao.get("texto") or "").lower()
-        if (avaliacao.get("estrelas") or 5) <= 3 and any(p in texto for p in palavras):
-            achadas.append(avaliacao)
-    return achadas
-
-
 def _rede_do_link(url: str) -> str:
     host = dominio(url)
     for rede, nome in NOMES_REDES.items():
@@ -96,9 +88,8 @@ def _rede_do_link(url: str) -> str:
     return "WhatsApp" if "wa.me" in host or "whatsapp" in host else "uma rede social"
 
 
-def detectar(lead: dict, nicho: dict = None, palavras_queixa: list = None) -> list:
-    """Devolve a lista de oportunidades {servico, forca, motivo, evidencias}, na ordem da escada."""
-    nicho = nicho or {}
+def detectar(lead: dict) -> list:
+    """Devolve a lista de oportunidades {servico, forca, motivo, evidencias}: Maps primeiro, depois site."""
     oportunidades = []
 
     # 1. Google Maps ------------------------------------------------------
@@ -145,30 +136,6 @@ def detectar(lead: dict, nicho: dict = None, palavras_queixa: list = None) -> li
             oportunidades.append({"servico": "site", "forca": "media", "motivo": "Site com problemas",
                                   "evidencias": falhas})
 
-    # 3. Desenvolvimento (automação ou ferramenta) -----------------------
-    sinais = lead.get("sinais") or {}
-    evidencias_dev, forca_dev = [], None
-    queixas = queixas_de_atendimento(lead, palavras_queixa or [])
-    if queixas:
-        evidencias_dev.append(f"{_plural(len(queixas), 'avaliação reclama', 'avaliações reclamam')} de atendimento ou demora")
-        forca_dev = "alta"
-    if nicho.get("agenda") and sinais.get("tem_agendar") is False:
-        evidencias_dev.append("Sem agendamento online na ficha (o ramo costuma agendar)")
-        forca_dev = "alta"
-    if nicho.get("pedido_online") and sinais.get("tem_pedido") is False and "ifood" not in (lead.get("redes") or {}):
-        evidencias_dev.append("Sem pedido online nem cardápio digital")
-        forca_dev = forca_dev or "media"
-    numero = lead.get("whatsapp") or normalizar_whatsapp(lead.get("telefone"))
-    if (lead.get("avaliacoes") or 0) >= 100 and not lead.get("whatsapp") and not eh_celular(numero):
-        evidencias_dev.append(f"{lead['avaliacoes']} avaliações e só telefone fixo para atender")
-        forca_dev = forca_dev or "media"
-    site_ok = situacao == "site_proprio" and not any(o["servico"] == "site" for o in oportunidades)
-    if not evidencias_dev and site_ok:
-        evidencias_dev.append("Já tem site funcionando: o próximo passo é automatizar o atendimento")
-        forca_dev = "baixa"
-    if evidencias_dev:
-        oportunidades.append({"servico": "desenvolvimento", "forca": forca_dev,
-                              "motivo": "Automação ou ferramenta sob medida", "evidencias": evidencias_dev})
     return oportunidades
 
 
@@ -192,8 +159,5 @@ def juntar_com_ia(oportunidades: list, sugestoes_ia: list) -> list:
 
 
 def servico_principal(oportunidades: list) -> str:
-    """O primeiro degrau da escada com força alta ou média; senão, o primeiro que existir."""
-    for oportunidade in oportunidades:
-        if oportunidade["forca"] in ("alta", "media"):
-            return oportunidade["servico"]
+    """Maps sempre que houver oportunidade de Maps (é o carro-chefe); senão, site."""
     return oportunidades[0]["servico"] if oportunidades else ""

@@ -5,7 +5,7 @@ Ordem:
   1. Descarte automático: fechado, sem telefone ou rede/franquia (só para leads novos).
   2. Redes sociais: se o Maps e o site não mostraram nenhuma, a IA pesquisa o nome na web.
   3. Regras: saúde do Maps, oportunidades, nota de 0 a 100 e classe.
-  4. IA: dores com prova, o que vender e a primeira frase da conversa.
+  4. IA: dores com prova, o que está errado no Maps (e no site) e a primeira frase da ligação.
      O que a IA sugerir entra nas oportunidades e a nota é recalculada.
 
 Sem chave do Gemini, os passos 2 e 4 são pulados e tudo funciona só com as regras.
@@ -50,7 +50,6 @@ def analisar(lead_id: str, usar_ia: bool = True, log=print) -> dict:
     lead = db.buscar(lead_id)
     if not lead:
         raise ValueError("Lead não encontrado")
-    nicho = db.carregar_nicho(lead.get("nicho") or "") or {}
     pesos = carregar_pesos()
     campos = {}
 
@@ -70,7 +69,7 @@ def analisar(lead_id: str, usar_ia: bool = True, log=print) -> dict:
         lead.update(campos)
 
     # 3. Regras
-    resultado = calcular(lead, nicho, pesos)
+    resultado = calcular(lead, pesos)
     lead.update(resultado)
 
     # 4. IA
@@ -78,7 +77,7 @@ def analisar(lead_id: str, usar_ia: bool = True, log=print) -> dict:
         try:
             analise = ia.analisar_lead(lead, log=log)
             campos["analise_ia"] = analise
-            resultado = calcular(lead, nicho, pesos, sugestoes_ia=analise.get("o_que_vender"))
+            resultado = calcular(lead, pesos, sugestoes_ia=analise.get("o_que_vender"))
             log(f"    análise da IA pronta ({analise.get('_tokens')} tokens)")
         except Exception as erro:
             log(f"    IA não analisou ({str(erro)[:100]}): ficam só as regras")

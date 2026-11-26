@@ -8,7 +8,8 @@ Nota de potencial (0 a 100) e classe de cada lead.
 A nota soma três grupos de sinais:
   - Movimento (até 45): avaliações, nota no Google, avaliação recente, Instagram, ficha completa;
   - Contato (até 15): WhatsApp e redes sociais para chegar no dono;
-  - Oportunidade (até 40): o quanto ele precisa do que você vende (veja oportunidades.py).
+  - Oportunidade (até 40): Maps fraco vale até 30 (é o carro-chefe) e falta de site soma até 10
+    (veja oportunidades.py).
 
 Os pesos e faixas ficam em dados/potencial.json. Ajuste depois de ver quem fecha de verdade.
 Ninguém é eliminado por ter poucas avaliações: negócio novo vira oportunidade de Maps.
@@ -18,7 +19,7 @@ import json
 
 from . import config
 from .limpeza import eh_celular, normalizar_whatsapp
-from .oportunidades import FORCAS, detectar, juntar_com_ia, saude_maps, servico_principal
+from .oportunidades import detectar, juntar_com_ia, saude_maps, servico_principal
 
 PESOS_PADRAO = {
     "faixas": {"potencial": 70, "talvez": 40},
@@ -32,9 +33,8 @@ PESOS_PADRAO = {
         "cinco_fotos": 3,
         "whatsapp": 10,
         "rede_social": 5,
-        "oportunidade": {"alta": 25, "media": 15, "baixa": 5},
-        "oportunidade_extra": 5,
-        "oportunidade_extra_maximo": 15,
+        "oportunidade_maps": {"alta": 30, "media": 20, "baixa": 10},
+        "oportunidade_site": {"alta": 10, "media": 5, "baixa": 0},
     },
     # Nomes que indicam rede ou franquia (o dono não é o contato do Maps)
     "franquias": [
@@ -45,12 +45,6 @@ PESOS_PADRAO = {
     ],
     # Em quantas regiões diferentes o mesmo nome precisa aparecer para ser tratado como rede
     "regioes_para_rede": 3,
-    # Palavras que, numa avaliação de 1 a 3 estrelas, indicam problema de atendimento
-    "palavras_queixa": [
-        "atend", "demora", "demor", "não respond", "nao respond", "ninguém respond", "ninguem respond",
-        "não atende", "nao atende", "telefone", "whatsapp", "zap", "agendar", "agendamento", "marcar horário",
-        "marcar horario", "esper", "fila", "sem resposta",
-    ],
 }
 
 
@@ -95,7 +89,7 @@ def motivo_descarte(lead: dict, pesos: dict, regioes_com_mesmo_nome: int = 1) ->
     return ""
 
 
-def calcular(lead: dict, nicho: dict = None, pesos: dict = None, sugestoes_ia: list = None) -> dict:
+def calcular(lead: dict, pesos: dict = None, sugestoes_ia: list = None) -> dict:
     """
     Calcula tudo o que é regra: saúde do Maps, oportunidades, nota e classe.
     Devolve só os campos de análise (para salvar no lead).
@@ -139,13 +133,11 @@ def calcular(lead: dict, nicho: dict = None, pesos: dict = None, sugestoes_ia: l
     if lead.get("redes"):
         somar("Redes sociais encontradas", pontos["rede_social"])
 
-    # Oportunidade
-    oportunidades = juntar_com_ia(detectar(lead, nicho, pesos.get("palavras_queixa")), sugestoes_ia)
-    if oportunidades:
-        melhor = max(oportunidades, key=lambda o: FORCAS[o["forca"]])
-        somar(f"Oportunidade {melhor['forca']}: {melhor['motivo']}", pontos["oportunidade"][melhor["forca"]])
-        extras = min((len(oportunidades) - 1) * pontos["oportunidade_extra"], pontos["oportunidade_extra_maximo"])
-        somar(f"{len(oportunidades) - 1} oportunidade(s) a mais", extras)
+    # Oportunidade: Maps pesa mais que site
+    oportunidades = juntar_com_ia(detectar(lead), sugestoes_ia)
+    for oportunidade in oportunidades:
+        tabela = pontos[f"oportunidade_{oportunidade['servico']}"]
+        somar(f"{oportunidade['motivo']} (força {oportunidade['forca']})", tabela.get(oportunidade["forca"], 0))
 
     nota_final = min(100, sum(d["pontos"] for d in detalhe))
     faixas = pesos["faixas"]

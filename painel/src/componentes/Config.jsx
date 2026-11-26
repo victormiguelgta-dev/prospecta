@@ -120,12 +120,6 @@ export default function Config({ estado, nichos, regioes, aoMudar, aoPedir, avis
             <label>Ícone
               <input id="nicho-icone" value={nicho.icone} maxLength={4} onChange={(e) => setNicho({ ...nicho, icone: e.target.value })} />
             </label>
-            <label className="check"><input type="checkbox" checked={nicho.agenda}
-              onChange={(e) => setNicho({ ...nicho, agenda: e.target.checked })} />
-              O ramo costuma agendar horário (liga a oportunidade “sem agendamento online”)</label>
-            <label className="check"><input type="checkbox" checked={nicho.pedido_online}
-              onChange={(e) => setNicho({ ...nicho, pedido_online: e.target.checked })} />
-              O ramo vende por pedido (liga a oportunidade “sem pedido online nem cardápio digital”)</label>
             <div className="linha">
               <button className="btn btn-primario">Salvar nicho</button>
               {nicho.id && <button type="button" className="btn btn-perigo" onClick={excluirNicho}>Excluir</button>}

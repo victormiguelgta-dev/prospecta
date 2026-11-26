@@ -1,6 +1,6 @@
 # Prospecta
 
-CRM de prospecção. Um bot encontra negócios no Google Maps, junta as informações de cada um (Maps, site e todas as redes sociais), classifica o potencial e diz o que cada cliente pode comprar de você: **Google Maps**, **site** ou **desenvolvimento** (automação ou ferramenta sob medida). Você trabalha os leads num quadro e, para cada cliente, tem um **pacote** com tudo para a conversa ou para mandar a uma IA fazer o serviço.
+CRM de prospecção. Um bot encontra negócios no Google Maps, junta as informações de cada um (Maps, site e todas as redes sociais), classifica o potencial e diz o que cada cliente pode comprar de você: **Google Maps** (o carro-chefe) e **site**. Você trabalha os leads num quadro e, para cada cliente, tem um **pacote** com tudo para a conversa ou para mandar a uma IA fazer o serviço.
 
 O sistema **não gera sites**. Ele pesquisa, classifica e organiza; quem decide e faz é você.
 
@@ -32,13 +32,14 @@ O sistema **não gera sites**. Ele pesquisa, classifica e organiza; quem decide 
 
 Todos aparecem no quadro, ordenados da maior nota para a menor; use os filtros para ver só uma classe.
 
-### O que cada cliente pode comprar (a escada)
+### O que cada cliente pode comprar
 
-1. **Google Maps**: o perfil está fraco (poucas fotos, sem descrição, sem horário, avaliações negativas sem resposta, poucas avaliações). Negócio novo, com poucas avaliações, cai aqui.
-2. **Site**: não tem site, só tem rede social, o site é gratuito, está fora do ar ou não tem versão de celular.
-3. **Desenvolvimento**: já tem Maps ou site. Avaliações reclamando de atendimento, nicho que agenda sem botão de agendar, nicho de comida sem pedido online, muito movimento e só telefone fixo.
+1. **Google Maps** (prioridade): o perfil está fraco (poucas fotos, sem descrição, sem horário, avaliações negativas sem resposta, poucas avaliações, sem site no perfil). Negócio novo, com poucas avaliações, cai aqui. Na nota, Maps fraco vale até 30 pontos.
+2. **Site**: não tem site, só tem rede social, o site é gratuito, está fora do ar ou não tem versão de celular. Soma até 10 pontos.
 
-Cada oportunidade vem com a **prova** (ex.: "3 avaliações negativas sem resposta"). O serviço principal é o primeiro degrau que o cliente ainda não tem.
+Automação não é classificada pelo sistema: se aparecer uma brecha conversando com o cliente, anote no histórico da ficha.
+
+Cada oportunidade vem com a **prova** (ex.: "3 avaliações negativas sem resposta"). O serviço principal é o Maps sempre que o perfil tiver problema; senão, o site.
 
 ### Quem sai do quadro sozinho
 
@@ -152,7 +153,7 @@ Os pesos ficam em `dados/potencial.json`:
 - `franquias`: nomes de redes que o bot descarta;
 - `palavras_queixa`: palavras que, numa avaliação ruim, indicam problema de atendimento.
 
-Os nichos e as regiões ficam no banco e são editados no painel em **Configurações**. Marque se o ramo **agenda horário** e se **vende por pedido**: isso liga as oportunidades de desenvolvimento.
+Os nichos e as regiões ficam no banco e são editados no painel em **Configurações**.
 
 Depois de mudar os pesos, use **Configurações → Reanalisar todos os leads**. Anote quem fecha e quem não fecha: depois de 20 a 30 leads, dá para ver quais sinais acertaram e ajustar os pesos.
 
@@ -174,7 +175,7 @@ core/
   limpeza.py            limpa texto, classifica o site, acha redes sociais e WhatsApp
   analise.py            junta tudo depois da coleta: descarte, redes na web, regras, IA e cores da logo
   potencial.py          nota de 0 a 100, classe e descarte (lê dados/potencial.json)
-  oportunidades.py      saúde do Maps e o que vender (maps, site, desenvolvimento)
+  oportunidades.py      saúde do Maps e o que vender (maps e site)
   ia.py                 Gemini: análise do lead e pesquisa de redes na web
   cores.py              cores da logo
   diagnostico.py        prints do que o bot vê no Maps (para ajustar seletores)
