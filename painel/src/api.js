@@ -12,6 +12,7 @@ const COLUNAS_LISTA = [
   "situacao_site", "instagram", "redes", "instagram_seguidores", "instagram_posts", "logo_url", "maps_url",
   "nota", "avaliacoes", "nota_potencial", "classe", "saude_maps", "oportunidades", "servico_principal",
   "analise_ia", "etapa", "estado", "motivo", "proximo_passo", "data_proximo_passo", "etapa_em", "criado_em",
+  "ligacao", "ligacao_em", "tentativas",
 ].join(",");
 const PAGINA = 1000;   // o Supabase devolve no máximo 1000 linhas por vez
 
@@ -69,7 +70,7 @@ export const api = {
   // Números do menu, nome para a mensagem e se o PC está ligado
   async estado() {
     const [contagem, ajustes, trabalhadores, pedidosAbertos] = await Promise.all([
-      todas(() => supabase.from("leads").select("estado,etapa,classe,data_proximo_passo")),
+      todas(() => supabase.from("leads").select("estado,etapa,classe,data_proximo_passo,ligacao")),
       supabase.from("ajustes").select("chave,valor").then(conferir),
       supabase.from("trabalhador").select("*").order("visto_em", { ascending: false }).limit(1).then(conferir),
       supabase.from("pedidos").select("id", { count: "exact", head: true })
@@ -84,6 +85,8 @@ export const api = {
       por_classe: Object.fromEntries(CLASSES.map((c) => [c.id, 0])),
       por_estado: { ativo: 0, congelado: 0, arquivado: 0, descartado: 0 },
       ligar_hoje: 0,
+      carteira: 0,
+      por_ligacao: { nao_liguei: 0, atendeu: 0, nao_atendeu: 0 },
     };
     for (const l of contagem) {
       resumo.por_estado[l.estado] = (resumo.por_estado[l.estado] || 0) + 1;
@@ -91,8 +94,10 @@ export const api = {
         resumo.por_etapa[l.etapa] = (resumo.por_etapa[l.etapa] || 0) + 1;
         if (l.classe) resumo.por_classe[l.classe] = (resumo.por_classe[l.classe] || 0) + 1;
       }
-      if (["ativo", "congelado"].includes(l.estado) && l.data_proximo_passo && l.data_proximo_passo <= hoje) {
-        resumo.ligar_hoje += 1;
+      if (["ativo", "congelado"].includes(l.estado)) {
+        resumo.carteira += 1;
+        resumo.por_ligacao[l.ligacao || "nao_liguei"] += 1;
+        if (l.data_proximo_passo && l.data_proximo_passo <= hoje) resumo.ligar_hoje += 1;
       }
     }
 
@@ -115,10 +120,15 @@ export const api = {
     };
   },
 
-  async leads({ texto = "", nicho = "", classe = "", servico = "", estado = "ativo" } = {}) {
+  // estado: um estado ("ativo") ou uma lista (["ativo", "congelado"]).
+  // ligacao: "" (todos), "nao_liguei", "atendeu" ou "nao_atendeu".
+  async leads({ texto = "", nicho = "", classe = "", servico = "", estado = "ativo", ligacao = "" } = {}) {
     const linhas = await todas(() => {
       let consulta = supabase.from("leads").select(COLUNAS_LISTA);
-      if (estado) consulta = consulta.eq("estado", estado);
+      if (Array.isArray(estado)) consulta = consulta.in("estado", estado);
+      else if (estado) consulta = consulta.eq("estado", estado);
+      if (ligacao === "nao_liguei") consulta = consulta.is("ligacao", null);
+      else if (ligacao) consulta = consulta.eq("ligacao", ligacao);
       if (nicho) consulta = consulta.eq("nicho", nicho);
       if (classe) consulta = consulta.eq("classe", classe);
       // oportunidades é uma lista JSON: "contém um item com este serviço"
@@ -161,6 +171,22 @@ export const api = {
     if ("whatsapp" in dados) dados.whatsapp = normalizarWhatsapp(dados.whatsapp);
     if ("data_proximo_passo" in dados && !dados.data_proximo_passo) dados.data_proximo_passo = null;
     await atualizarLead(id, dados);
+    return api.lead(id);
+  },
+
+  // Botões Atendeu / Não atendeu. Atendeu: o lead novo passa para "Em contato".
+  // Não atendeu: continua onde está (ainda não há informação dele), só conta a tentativa.
+  async registrarLigacao(id, atendeu) {
+    const lead = await leadAtual(id);
+    const tentativas = (lead.tentativas || 0) + 1;
+    const campos = { ligacao: atendeu ? "atendeu" : "nao_atendeu", ligacao_em: new Date().toISOString(), tentativas };
+    if (atendeu && (lead.etapa || "lead_novo") === "lead_novo") {
+      campos.etapa = "em_contato";
+      if (lead.estado === "descartado") campos.estado = "ativo";
+    }
+    await atualizarLead(id, campos);
+    await anotar(id, atendeu ? "Atendeu" : `Não atendeu (${tentativas}ª tentativa)`, "ligacao");
+    if (campos.etapa) await anotar(id, `Movido para ${NOMES_ETAPA.em_contato}`);
     return api.lead(id);
   },
 

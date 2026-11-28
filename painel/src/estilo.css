@@ -204,13 +204,29 @@ code { font-family: var(--mono); font-size: 0.9em; background: var(--superficie-
 .lista-topo h1, .config h1 { font-size: 24px; font-weight: 700; }
 .lista ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .linha-lead {
-  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto auto; gap: 12px; align-items: center;
   background: var(--superficie); border: 1px solid var(--borda); border-radius: var(--raio); padding: 12px 14px; cursor: pointer;
 }
 .linha-lead:hover { border-color: var(--texto-suave); }
 .linha-lead-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .linha-lead-info { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .linha-lead-acoes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: flex-end; }
+.linha-lead-ligacao:empty { display: none; }
+
+/* Atendeu? Sim / Não */
+.ligacao { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.ligacao-rotulo { font-size: 13px; color: var(--texto-suave); margin-right: 2px; }
+.ligacao-rotulo small { font-size: 12px; }
+.ligacao button {
+  min-height: 32px; min-width: 44px; padding: 4px 10px; border-radius: 8px; border: 1px solid var(--borda);
+  background: var(--superficie); color: var(--texto); font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.ligacao button:hover { border-color: var(--texto-suave); }
+.ligacao .ligacao-sim.ativo { background: var(--potencial-fundo); color: var(--potencial); border-color: var(--potencial); }
+.ligacao .ligacao-nao.ativo { background: var(--perigo-fundo); color: var(--perigo); border-color: var(--perigo); }
+.cartao .ligacao { margin-top: 2px; }
+.filtro-ligacao { display: flex; flex-wrap: wrap; gap: 6px; }
+.acoes-ligacao { margin: 4px 0 10px; }
 
 /* ---------- Gaveta do lead ---------- */
 .gaveta-fundo { position: fixed; inset: 0; background: rgba(10, 14, 12, 0.35); z-index: 20; display: flex; justify-content: flex-end; }

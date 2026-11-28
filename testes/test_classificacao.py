@@ -72,32 +72,25 @@ def test_ia_soma_evidencias_e_servicos():
 
 
 def test_nota_e_classe():
+    # Quanto pior o Maps, maior a nota: nota = soma dos problemas = 100 - saúde do Maps
     resultado = calcular(lead_exemplo(), PESOS_PADRAO)
+    assert resultado["nota_potencial"] == sum(d["pontos"] for d in resultado["nota_detalhe"]) == 55
+    assert resultado["saude_maps"] == 45
     assert resultado["classe"] == "potencial"
-    assert resultado["nota_potencial"] == sum(d["pontos"] for d in resultado["nota_detalhe"])
-    # Maps fraco (força média, saúde 45 -> alta) vale mais que a falta de site
-    pontos = {d["sinal"]: d["pontos"] for d in resultado["nota_detalhe"]}
-    assert pontos["Perfil do Maps com saúde 45/100 (força alta)"] == 30
-    assert pontos["Só tem rede social (força alta)"] == 10
-    fraco = calcular(lead_exemplo(avaliacoes=2, nota=3.0, whatsapp="", telefone="(61) 3333-4444", redes={},
-                                  instagram_posts=None, horario=[], situacao_site="site_proprio",
-                                  site="https://x.com.br", descricao="d", avaliacoes_lidas=[],
-                                  sinais={"site": {"https": True, "celular": True}}), PESOS_PADRAO)
-    assert fraco["classe"] == "pouco"
+    assert resultado["nota_detalhe"][0] == {"sinal": "1 avaliação negativa sem resposta", "pontos": 20}
+    bom = calcular(lead_exemplo(descricao="d", fotos=["f"] * 10, avaliacoes_lidas=[], sinais={}), PESOS_PADRAO)
+    assert bom["nota_potencial"] == 0 and bom["classe"] == "pouco"
 
 
 def test_faixas_das_classes():
-    pesos = {**PESOS_PADRAO, "faixas": {"potencial": 70, "talvez": 40}}
-    # Maps médio (poucas avaliações, sem horário, sem descrição) + site gratuito: Talvez
-    talvez = calcular(lead_exemplo(instagram_posts=None, redes={}, avaliacoes=8, nota=4.2, avaliacoes_lidas=[],
-                                   sinais={}, fotos=None, descricao="", horario=[], situacao_site="site_fraco",
-                                   site="https://ze.wixsite.com/a"), pesos)
-    assert 40 <= talvez["nota_potencial"] < 70 and talvez["classe"] == "talvez"
-    # Maps bem cuidado e só o site fraco: pouco potencial (o foco é vender Maps)
-    so_site = calcular(lead_exemplo(instagram_posts=None, redes={}, avaliacoes=15, nota=4.2, avaliacoes_lidas=[],
-                                    sinais={}, fotos=None, descricao="d", situacao_site="site_fraco",
-                                    site="https://ze.wixsite.com/a"), pesos)
-    assert so_site["classe"] == "pouco" and so_site["servico_principal"] == "site"
+    pesos = {**PESOS_PADRAO, "faixas": {"potencial": 50, "talvez": 25}}
+    # Só sem horário e sem descrição: 20 pontos, pouco potencial
+    pouco = calcular(lead_exemplo(avaliacoes=50, avaliacoes_lidas=[], fotos=["f"] * 10, sinais={},
+                                  descricao="", horario=[]), pesos)
+    assert pouco["nota_potencial"] == 20 and pouco["classe"] == "pouco"
+    # Poucas avaliações + poucas fotos: 30 pontos, talvez
+    talvez = calcular(lead_exemplo(avaliacoes=5, avaliacoes_lidas=[], fotos=["f"], sinais={}, descricao="d"), pesos)
+    assert talvez["nota_potencial"] == 30 and talvez["classe"] == "talvez"
 
 
 def test_descarte():
@@ -106,3 +99,11 @@ def test_descarte():
     assert "franquia" in motivo_descarte(lead_exemplo(nome="Smart Fit Taguatinga"), PESOS_PADRAO)
     assert "3 regiões" in motivo_descarte(lead_exemplo(), PESOS_PADRAO, regioes_com_mesmo_nome=3)
     assert motivo_descarte(lead_exemplo(), PESOS_PADRAO) == ""
+    # Negócio grande não é o público
+    assert motivo_descarte(lead_exemplo(avaliacoes=450), PESOS_PADRAO) == "Negócio grande: 450 avaliações no Google"
+    # Maps bem cuidado e site próprio: fora da carteira
+    bem_cuidado = lead_exemplo(situacao_site="site_proprio", site="https://ze.com.br", descricao="d",
+                               fotos=["f"] * 10, avaliacoes_lidas=[], sinais={})
+    assert motivo_descarte(bem_cuidado, PESOS_PADRAO).startswith("Maps já bem cuidado")
+    # Maps bem cuidado mas SEM site continua (dá para vender site)
+    assert motivo_descarte({**bem_cuidado, "situacao_site": "sem_site", "site": ""}, PESOS_PADRAO) == ""

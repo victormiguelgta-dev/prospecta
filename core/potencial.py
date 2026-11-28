@@ -1,41 +1,33 @@
 """
-Nota de potencial (0 a 100) e classe de cada lead.
+Nota de potencial (0 a 100) e classe de cada lead: quanto PIOR o perfil no Google Maps, MAIOR a nota.
 
-  70 a 100  Potencial
-  40 a 69   Talvez
-  0 a 39    Pouco potencial
+  50 a 100  Potencial        (Maps muito ruim: o cliente mais fácil de vender)
+  25 a 49   Talvez
+  0 a 24    Pouco potencial
 
-A nota soma três grupos de sinais:
-  - Movimento (até 45): avaliações, nota no Google, avaliação recente, Instagram, ficha completa;
-  - Contato (até 15): WhatsApp e redes sociais para chegar no dono;
-  - Oportunidade (até 40): Maps fraco vale até 30 (é o carro-chefe) e falta de site soma até 10
-    (veja oportunidades.py).
+A nota é a soma dos problemas do perfil no Maps (veja oportunidades.py): poucas avaliações,
+poucas fotos, sem horário, sem descrição, sem site, avaliações negativas sem resposta...
+Ou seja, nota = 100 - saúde do Maps.
 
-Os pesos e faixas ficam em dados/potencial.json. Ajuste depois de ver quem fecha de verdade.
-Ninguém é eliminado por ter poucas avaliações: negócio novo vira oportunidade de Maps.
+Não entram na carteira (são descartados): fechados, sem telefone, franquias e redes, negócios
+grandes (muitas avaliações) e quem já tem o Maps bem cuidado e site próprio.
+
+Os limites ficam em dados/potencial.json. Ajuste depois de ver quem fecha de verdade.
+Ninguém é eliminado por ter poucas avaliações: negócio novo é justamente oportunidade de Maps.
 """
 import copy
 import json
 
 from . import config
-from .limpeza import eh_celular, normalizar_whatsapp
-from .oportunidades import detectar, juntar_com_ia, saude_maps, servico_principal
+from .limpeza import normalizar_whatsapp
+from .oportunidades import detectar, juntar_com_ia, problemas_do_maps, saude_maps, servico_principal
 
 PESOS_PADRAO = {
-    "faixas": {"potencial": 70, "talvez": 40},
-    "pontos": {
-        # [a partir de, pontos]: vale a primeira linha que o lead alcançar
-        "avaliacoes": [[200, 20], [50, 15], [20, 10], [10, 6], [1, 3]],
-        "nota_google": [[4.5, 10], [4.0, 7], [3.5, 4]],
-        "avaliacao_recente_dias": [[30, 5], [90, 3]],
-        "instagram_posts": [[100, 5], [30, 3], [1, 1]],
-        "horario": 2,
-        "cinco_fotos": 3,
-        "whatsapp": 10,
-        "rede_social": 5,
-        "oportunidade_maps": {"alta": 30, "media": 20, "baixa": 10},
-        "oportunidade_site": {"alta": 10, "media": 5, "baixa": 0},
-    },
+    "faixas": {"potencial": 50, "talvez": 25},
+    # Maps com saúde a partir disto E site próprio: já está bem cuidado, não entra na carteira
+    "maps_bom_saude": 80,
+    # A partir de quantas avaliações o negócio é considerado grande demais (não é o público)
+    "grande_avaliacoes": 300,
     # Nomes que indicam rede ou franquia (o dono não é o contato do Maps)
     "franquias": [
         "smart fit", "smartfit", "bodytech", "bluefit", "selfit", "pratique fitness", "panobianco",
@@ -64,15 +56,6 @@ def carregar_pesos() -> dict:
     return pesos
 
 
-def _faixa(valor, tabela):
-    if valor is None:
-        return 0
-    for minimo, pontos in tabela:
-        if valor >= minimo:
-            return pontos
-    return 0
-
-
 def motivo_descarte(lead: dict, pesos: dict, regioes_com_mesmo_nome: int = 1) -> str:
     """Devolve o motivo se o lead não deve nem entrar no quadro; senão, ''."""
     fechado = (lead.get("sinais") or {}).get("fechado")
@@ -86,6 +69,12 @@ def motivo_descarte(lead: dict, pesos: dict, regioes_com_mesmo_nome: int = 1) ->
         return "Rede ou franquia: o contato do Maps não é o dono"
     if regioes_com_mesmo_nome >= pesos.get("regioes_para_rede", 3):
         return f"Rede ou franquia: o mesmo nome aparece em {regioes_com_mesmo_nome} regiões"
+    avaliacoes = lead.get("avaliacoes") or 0
+    if avaliacoes >= pesos.get("grande_avaliacoes", 300):
+        return f"Negócio grande: {avaliacoes} avaliações no Google"
+    saude, _ = saude_maps(lead)
+    if lead.get("situacao_site") == "site_proprio" and saude >= pesos.get("maps_bom_saude", 80):
+        return f"Maps já bem cuidado (saúde {saude}/100) e tem site próprio"
     return ""
 
 
@@ -95,60 +84,18 @@ def calcular(lead: dict, pesos: dict = None, sugestoes_ia: list = None) -> dict:
     Devolve só os campos de análise (para salvar no lead).
     """
     pesos = pesos or carregar_pesos()
-    pontos = pesos["pontos"]
-    detalhe = []
-
-    def somar(sinal, valor):
-        if valor:
-            detalhe.append({"sinal": sinal, "pontos": valor})
-
-    # Movimento
-    total = lead.get("avaliacoes")
-    somar(f"{total or 0} avaliações no Google", _faixa(total, pontos["avaliacoes"]))
-    nota = lead.get("nota")
-    if nota:
-        somar(f"Nota {str(nota).replace('.', ',')} no Google", _faixa(nota, pontos["nota_google"]))
-    dias = [a.get("dias") for a in lead.get("avaliacoes_lidas") or [] if a.get("dias") is not None]
-    if dias:
-        recente = min(dias)
-        # Para "dias", quanto MENOR melhor: vale a primeira faixa cujo limite o lead não passou
-        for limite, valor in pontos["avaliacao_recente_dias"]:
-            if recente <= limite:
-                somar(f"Avaliação recente (há {recente} dias)", valor)
-                break
-    posts = lead.get("instagram_posts")
-    somar(f"{posts} posts no Instagram", _faixa(posts, pontos["instagram_posts"]))
-    if lead.get("horario"):
-        somar("Horário cadastrado", pontos["horario"])
-    fotos = (lead.get("sinais") or {}).get("total_fotos")
-    if fotos is None:
-        fotos = len(lead.get("fotos") or [])
-    if fotos >= 5:
-        somar("5 ou mais fotos na ficha", pontos["cinco_fotos"])
-
-    # Contato
-    numero = lead.get("whatsapp") or normalizar_whatsapp(lead.get("telefone"))
-    if lead.get("whatsapp") or eh_celular(numero):
-        somar("Tem WhatsApp", pontos["whatsapp"])
-    if lead.get("redes"):
-        somar("Redes sociais encontradas", pontos["rede_social"])
-
-    # Oportunidade: Maps pesa mais que site
-    oportunidades = juntar_com_ia(detectar(lead), sugestoes_ia)
-    for oportunidade in oportunidades:
-        tabela = pontos[f"oportunidade_{oportunidade['servico']}"]
-        somar(f"{oportunidade['motivo']} (força {oportunidade['forca']})", tabela.get(oportunidade["forca"], 0))
-
+    problemas = problemas_do_maps(lead)
+    detalhe = [{"sinal": texto, "pontos": pontos} for pontos, texto in problemas]
     nota_final = min(100, sum(d["pontos"] for d in detalhe))
     faixas = pesos["faixas"]
     classe = "potencial" if nota_final >= faixas["potencial"] else "talvez" if nota_final >= faixas["talvez"] else "pouco"
-    nota_saude, problemas = saude_maps(lead)
+    oportunidades = juntar_com_ia(detectar(lead), sugestoes_ia)
     return {
         "nota_potencial": nota_final,
         "classe": classe,
         "nota_detalhe": detalhe,
-        "saude_maps": nota_saude,
-        "problemas_maps": problemas,
+        "saude_maps": 100 - nota_final,
+        "problemas_maps": [texto for _, texto in problemas],
         "oportunidades": oportunidades,
         "servico_principal": servico_principal(oportunidades),
     }

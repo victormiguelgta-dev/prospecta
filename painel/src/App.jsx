@@ -8,6 +8,7 @@ import Lista from "./componentes/Lista.jsx";
 import Quadro from "./componentes/Quadro.jsx";
 
 const ABAS = [
+  { id: "carteira", nome: "Carteira" },
   { id: "quadro", nome: "Quadro" },
   { id: "ligar", nome: "Ligar hoje" },
   { id: "congelados", nome: "Congelados" },
@@ -15,11 +16,17 @@ const ABAS = [
   { id: "busca", nome: "Nova busca" },
   { id: "config", nome: "Configurações" },
 ];
-const FILTROS_VAZIOS = { texto: "", nicho: "", classe: "", servico: "" };
+const FILTROS_VAZIOS = { texto: "", nicho: "", classe: "", servico: "", ligacao: "" };
+const FILTROS_LIGACAO = [
+  { id: "", nome: "Todos" },
+  { id: "nao_liguei", nome: "Não liguei" },
+  { id: "atendeu", nome: "Atendeu" },
+  { id: "nao_atendeu", nome: "Não atendeu" },
+];
 
 function abaDoEndereco() {
   const hash = window.location.hash.replace("#", "");
-  return ABAS.some((a) => a.id === hash) ? hash : "quadro";
+  return ABAS.some((a) => a.id === hash) ? hash : "carteira";
 }
 
 export default function App() {
@@ -50,6 +57,7 @@ export default function App() {
   const carregarLeads = useCallback(async () => {
     try {
       if (aba === "quadro") setLeads(await api.leads(filtros));
+      else if (aba === "carteira") setFora(await api.leads({ ...filtros, estado: ["ativo", "congelado"] }));
       else if (aba === "ligar") setFora(await api.ligarHoje());
       else if (aba === "congelados") setFora(await api.leads({ ...filtros, estado: "congelado" }));
       else if (aba === "arquivados") {
@@ -146,6 +154,21 @@ export default function App() {
     }
   }
 
+  async function registrarLigacao(lead, atendeu) {
+    // Mostra na hora; o banco confirma em seguida
+    const marcar = (l) => (l.id === lead.id ? { ...l, ligacao: atendeu ? "atendeu" : "nao_atendeu" } : l);
+    setLeads((lista) => lista.map(marcar));
+    setFora((lista) => lista.map(marcar));
+    try {
+      await api.registrarLigacao(lead.id, atendeu);
+      avisar(atendeu ? `${lead.nome}: atendeu` : `${lead.nome}: não atendeu`);
+      recarregar();
+    } catch (e) {
+      avisar(e.message, "erro");
+      carregarLeads();
+    }
+  }
+
   async function reativar(lead) {
     try {
       await api.reativar(lead.id);
@@ -170,12 +193,14 @@ export default function App() {
 
   const resumo = estado.resumo;
   const contagem = {
+    carteira: resumo.carteira,
     quadro: Object.values(resumo.por_etapa).reduce((a, b) => a + b, 0),
     ligar: resumo.ligar_hoje,
     congelados: resumo.por_estado.congelado,
     arquivados: resumo.por_estado.arquivado + resumo.por_estado.descartado,
   };
-  const mostraFiltros = ["quadro", "congelados", "arquivados"].includes(aba);
+  const mostraFiltros = ["carteira", "quadro", "congelados", "arquivados"].includes(aba);
+  const mostraFiltroLigacao = ["carteira", "quadro"].includes(aba);
 
   return (
     <div className="app">
@@ -228,25 +253,45 @@ export default function App() {
                 </button>
               ))}
             </div>
+            {mostraFiltroLigacao && (
+              <div className="filtro-ligacao" role="group" aria-label="Ligação">
+                {FILTROS_LIGACAO.map((f) => (
+                  <button key={f.id || "todos"} className={`chip${filtros.ligacao === f.id ? " ativo" : ""}`}
+                          onClick={() => setFiltros({ ...filtros, ligacao: f.id })}>
+                    {f.nome} {aba === "carteira" && f.id && <b>{resumo.por_ligacao[f.id]}</b>}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
+        {aba === "carteira" && (
+          <Lista titulo="Carteira de leads" leads={fora} redes={estado.redes} aoAbrir={setAberto}
+                 aoLigacao={registrarLigacao} mostrarData
+                 ajuda="Todos os leads para trabalhar, do Maps mais fraco para o mais bem cuidado (nota maior = Maps pior = mais fácil de vender). Depois de ligar, marque se atendeu."
+                 vazio="Nenhum lead com esses filtros." />
+        )}
+
         {aba === "quadro" && (
-          <Quadro etapas={estado.etapas} leads={leads} redes={estado.redes} aoAbrir={setAberto} aoMover={mover} />
+          <Quadro etapas={estado.etapas} leads={leads} redes={estado.redes} aoAbrir={setAberto} aoMover={mover}
+                  aoLigacao={registrarLigacao} />
         )}
         {aba === "ligar" && (
-          <Lista titulo="Ligar hoje" leads={fora} redes={estado.redes} aoAbrir={setAberto} mostrarData
+          <Lista titulo="Ligar hoje" leads={fora} redes={estado.redes} aoAbrir={setAberto} aoLigacao={registrarLigacao}
+                 mostrarData
                  ajuda="Leads do quadro e congelados com próximo passo para hoje ou atrasado."
                  vazio="Nada para hoje. Marque o próximo passo com data na ficha do lead." />
         )}
         {aba === "congelados" && (
-          <Lista titulo="Congelados" leads={fora} redes={estado.redes} aoAbrir={setAberto} aoReativar={reativar} mostrarData
+          <Lista titulo="Congelados" leads={fora} redes={estado.redes} aoAbrir={setAberto} aoReativar={reativar}
+                 aoLigacao={registrarLigacao} mostrarData
                  ajuda="Quem demonstrou interesse e parou de responder. No dia marcado, eles aparecem em Ligar hoje."
                  vazio="Nenhum lead congelado." />
         )}
         {aba === "arquivados" && (
           <Lista titulo="Arquivados" leads={fora} redes={estado.redes} aoAbrir={setAberto} aoReativar={reativar}
-                 ajuda="Sem interesse agora (arquivados por você) e descartados pelo bot (fechado, sem telefone ou franquia)."
+                 ajuda="Sem interesse agora (arquivados por você) e descartados pelo bot (fechado, sem telefone, franquia, negócio grande ou Maps já bem cuidado com site)."
                  vazio="Nenhum lead arquivado." />
         )}
         {aba === "busca" && (

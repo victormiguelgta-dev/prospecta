@@ -43,3 +43,20 @@ export function Redes({ redes, nomes }) {
     </span>
   );
 }
+
+// Atendeu? Sim / Não, no cartão, na lista e na ficha. Não abre a ficha nem arrasta o cartão.
+export function BotoesLigacao({ lead, aoLigacao }) {
+  if (!aoLigacao) return null;
+  const parar = (e) => e.stopPropagation();
+  return (
+    <span className="ligacao" onClick={parar} onPointerDown={parar}>
+      <span className="ligacao-rotulo">
+        Atendeu?{lead.tentativas > 0 && <small> · {lead.tentativas}x</small>}
+      </span>
+      <button type="button" className={`ligacao-sim${lead.ligacao === "atendeu" ? " ativo" : ""}`}
+              onClick={() => aoLigacao(lead, true)}>Sim</button>
+      <button type="button" className={`ligacao-nao${lead.ligacao === "nao_atendeu" ? " ativo" : ""}`}
+              onClick={() => aoLigacao(lead, false)}>Não</button>
+    </span>
+  );
+}

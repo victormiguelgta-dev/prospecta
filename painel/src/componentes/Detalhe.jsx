@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import { api, baixarArquivo, dataBr, horaBr, somarDias } from "../api.js";
 import { montarPacote, nomeDoArquivo, paraMarkdown } from "../pacote.js";
-import { NOMES_FORCA, NOMES_SERVICO, SeloClasse } from "./Selos.jsx";
+import { BotoesLigacao, NOMES_FORCA, NOMES_SERVICO, SeloClasse } from "./Selos.jsx";
 
 const NOMES_TIPO = { ligacao: "Ligação", whatsapp: "WhatsApp", visita: "Visita", email: "E-mail", anotacao: "Anotação" };
 const NOMES_ESTADO = { ativo: "No quadro", congelado: "Congelado", arquivado: "Arquivado", descartado: "Descartado pelo bot" };
@@ -143,6 +143,13 @@ export default function Detalhe({ id, estado, aoFechar, aoMudar, aoPedir, avisar
           </select>
         </label>
       </div>
+
+      {!fora || lead.estado === "congelado" ? (
+        <div className="acoes-ligacao">
+          <BotoesLigacao lead={lead} aoLigacao={(l, atendeu) =>
+            !ocupado && acao(() => api.registrarLigacao(l.id, atendeu), atendeu ? "Atendeu: anotado" : "Não atendeu: anotado")} />
+        </div>
+      ) : null}
 
       <div className="acoes-sair">
         {fora ? (
@@ -295,10 +302,10 @@ export default function Detalhe({ id, estado, aoFechar, aoMudar, aoPedir, avisar
         </dl>
       </Secao>
 
-      <Secao titulo={`Classificação · Saúde do Maps ${lead.saude_maps ?? "?"}/100`}>
+      <Secao titulo={`Por que essa nota · Saúde do Maps ${lead.saude_maps ?? "?"}/100`}>
         <ul className="conta">
           {(lead.nota_detalhe || []).map((d) => <li key={d.sinal}><span>{d.sinal}</span><b>+{d.pontos}</b></li>)}
-          <li className="total"><span>Nota de potencial</span><b>{lead.nota_potencial ?? "?"}</b></li>
+          <li className="total"><span>Nota (quanto pior o Maps, maior)</span><b>{lead.nota_potencial ?? "?"}</b></li>
         </ul>
         {lead.problemas_maps?.length > 0 && (
           <>

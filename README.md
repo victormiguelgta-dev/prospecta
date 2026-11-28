@@ -22,15 +22,15 @@ O sistema **não gera sites**. Ele pesquisa, classifica e organiza; quem decide 
 5. **Classificação**: a nota de 0 a 100 sai de regras fixas; a IA lê os dados e diz as dores, o que vender e a primeira frase da conversa.
 6. **Quadro**: o lead entra em "Lead novo". Você arrasta pelas etapas até "Fechado".
 
-### As três classes
+### A nota: quanto pior o Maps, maior
+
+A nota (0 a 100) é a soma dos problemas do perfil no Google Maps: poucas avaliações, poucas fotos, sem horário, sem descrição, sem site, avaliações negativas sem resposta, dono que não responde. Perfil péssimo = nota alta = cliente mais fácil de vender.
 
 | Nota | Classe |
 |---|---|
-| 70 a 100 | **Potencial** |
-| 40 a 69 | **Talvez** |
-| 0 a 39 | **Pouco potencial** |
-
-Todos aparecem no quadro, ordenados da maior nota para a menor; use os filtros para ver só uma classe.
+| 50 a 100 | **Potencial** (Maps muito ruim) |
+| 25 a 49 | **Talvez** |
+| 0 a 24 | **Pouco potencial** |
 
 ### O que cada cliente pode comprar
 
@@ -43,7 +43,16 @@ Cada oportunidade vem com a **prova** (ex.: "3 avaliações negativas sem respos
 
 ### Quem sai do quadro sozinho
 
-O bot descarta (e manda para "Arquivados") quem está **fechado** no Google, quem **não tem telefone** e **redes e franquias** (o contato do Maps não é o dono). Poucas avaliações nunca eliminam ninguém.
+O bot descarta (e manda para "Arquivados") quem está **fechado** no Google, quem **não tem telefone**, **redes e franquias** (o contato do Maps não é o dono), **negócios grandes** (300 avaliações ou mais) e quem **já tem o Maps bem cuidado e site próprio**. Poucas avaliações nunca eliminam ninguém.
+
+### Carteira e ligações
+
+A aba **Carteira** mostra todos os leads para trabalhar (no quadro ou congelados), do Maps pior para o melhor. Em cada lead tem **Atendeu? Sim / Não**:
+
+- **Sim**: anota no histórico e o lead novo passa para **Em contato**;
+- **Não**: anota a tentativa (1ª, 2ª...) e o lead continua onde está.
+
+O filtro **Não liguei / Atendeu / Não atendeu** aparece na Carteira e no Quadro.
 
 ### Etapas do quadro e o que fica fora dele
 
@@ -148,10 +157,12 @@ e abra o endereço que ele mostrar (normalmente http://localhost:5173). Cada alt
 
 Os pesos ficam em `dados/potencial.json`:
 
-- `faixas`: onde começa cada classe (70 e 40);
-- `pontos`: quanto vale cada sinal (avaliações, nota, Instagram, WhatsApp, força da oportunidade);
-- `franquias`: nomes de redes que o bot descarta;
-- `palavras_queixa`: palavras que, numa avaliação ruim, indicam problema de atendimento.
+- `faixas`: onde começa cada classe (50 e 25);
+- `grande_avaliacoes`: a partir de quantas avaliações o negócio é grande demais (300);
+- `maps_bom_saude`: saúde do Maps a partir da qual, com site próprio, o lead sai da carteira (80);
+- `franquias`: nomes de redes que o bot descarta.
+
+Quanto cada problema do Maps vale fica em `PENALIDADES`, no topo de `core/oportunidades.py`.
 
 Os nichos e as regiões ficam no banco e são editados no painel em **Configurações**.
 
@@ -167,7 +178,7 @@ Depois de mudar os pesos, use **Configurações → Reanalisar todos os leads**.
 ```
 trabalhador.py          roda no PC: pega os pedidos da fila, faz backup diário
 migrar_para_supabase.py leva o banco antigo (SQLite) para o Supabase
-supabase/*.sql          tabelas do banco (leads, contatos, nichos, regiões, pedidos, trabalhador, ajustes)
+supabase/*.sql          tabelas do banco (leads, contatos, nichos, regiões, pedidos, trabalhador, ajustes, ligação)
 core/
   supabase.py           cliente da API do Supabase (só com requests)
   db.py                 funções do banco usadas pelo bot, pela análise e pela fila

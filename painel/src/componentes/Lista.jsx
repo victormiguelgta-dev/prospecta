@@ -1,16 +1,17 @@
-// Lista de leads fora do quadro (ligar hoje, congelados, arquivados, descartados pelo bot).
+// Lista de leads: carteira, ligar hoje, congelados, arquivados e descartados pelo bot.
 import { dataBr, hojeIso } from "../api.js";
-import { Redes, SeloClasse, SeloServico } from "./Selos.jsx";
+import { BotoesLigacao, Redes, SeloClasse, SeloServico } from "./Selos.jsx";
 
 const NOMES_ETAPA = { lead_novo: "Lead novo", em_contato: "Em contato", interessado: "Cliente interessado", fechado: "Fechado" };
 const NOMES_ESTADO = { ativo: "No quadro", congelado: "Congelado", arquivado: "Arquivado", descartado: "Descartado" };
 
-export default function Lista({ titulo, ajuda, leads, redes, aoAbrir, aoReativar, mostrarData, vazio }) {
+export default function Lista({ titulo, ajuda, leads, redes, aoAbrir, aoReativar, aoLigacao, mostrarData, vazio, topo }) {
   return (
     <section className="lista">
       <header className="lista-topo">
         <h1>{titulo}</h1>
         {ajuda && <p className="ajuda">{ajuda}</p>}
+        {topo}
       </header>
       {!leads.length && <p className="vazio grande">{vazio}</p>}
       <ul>
@@ -32,6 +33,11 @@ export default function Lista({ titulo, ajuda, leads, redes, aoAbrir, aoReativar
                   <SeloServico key={o.servico} oportunidade={o} principal={o.servico === lead.servico_principal} />
                 ))}
                 <Redes redes={lead.redes} nomes={redes} />
+              </div>
+              <div className="linha-lead-ligacao">
+                {lead.estado !== "arquivado" && lead.estado !== "descartado" && (
+                  <BotoesLigacao lead={lead} aoLigacao={aoLigacao} />
+                )}
               </div>
               <div className="linha-lead-acoes" onClick={(e) => e.stopPropagation()}>
                 {mostrarData && lead.data_proximo_passo && (

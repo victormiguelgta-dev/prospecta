@@ -35,11 +35,8 @@ def _plural(n, singular, plural):
     return f"{n} {singular if n == 1 else plural}"
 
 
-def saude_maps(lead: dict) -> tuple:
-    """
-    Nota de 0 a 100 de quão bem cuidado está o perfil do Maps, e a lista de problemas.
-    Começa em 100 e cada problema tira pontos.
-    """
+def problemas_do_maps(lead: dict) -> list:
+    """Problemas do perfil no Maps como (pontos, texto), do mais grave para o mais leve."""
     problemas = []   # (penalidade, texto)
     total = lead.get("avaliacoes")
     if total is not None and total < 10:
@@ -76,8 +73,16 @@ def saude_maps(lead: dict) -> tuple:
             problemas.append((PENALIDADES["dono_nao_responde"],
                               f"Nenhuma das últimas {len(sabidas)} avaliações tem resposta do dono"))
 
-    nota_saude = max(0, 100 - sum(p for p, _ in problemas))
-    return nota_saude, [texto for _, texto in sorted(problemas, key=lambda p: -p[0])]
+    return sorted(problemas, key=lambda p: -p[0])
+
+
+def saude_maps(lead: dict) -> tuple:
+    """
+    Nota de 0 a 100 de quão bem cuidado está o perfil do Maps, e a lista de problemas.
+    Começa em 100 e cada problema tira pontos.
+    """
+    problemas = problemas_do_maps(lead)
+    return max(0, 100 - sum(p for p, _ in problemas)), [texto for _, texto in problemas]
 
 
 def _rede_do_link(url: str) -> str:

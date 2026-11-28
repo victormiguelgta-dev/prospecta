@@ -5,9 +5,9 @@ import {
 } from "@dnd-kit/core";
 import { useState } from "react";
 import { dataBr, hojeIso } from "../api.js";
-import { Redes, SeloClasse, SeloServico } from "./Selos.jsx";
+import { BotoesLigacao, Redes, SeloClasse, SeloServico } from "./Selos.jsx";
 
-export function Cartao({ lead, redes, aoAbrir, arrastando }) {
+export function Cartao({ lead, redes, aoAbrir, aoLigacao, arrastando }) {
   const atrasado = lead.data_proximo_passo && lead.data_proximo_passo.slice(0, 10) <= hojeIso();
   return (
     <article className={`cartao${arrastando ? " arrastando" : ""}`} onClick={() => aoAbrir?.(lead.id)}>
@@ -23,6 +23,7 @@ export function Cartao({ lead, redes, aoAbrir, arrastando }) {
           ))}
         </div>
       )}
+      <BotoesLigacao lead={lead} aoLigacao={aoLigacao} />
       <footer>
         <Redes redes={lead.redes} nomes={redes} />
         {lead.data_proximo_passo && (
@@ -35,16 +36,16 @@ export function Cartao({ lead, redes, aoAbrir, arrastando }) {
   );
 }
 
-function CartaoArrastavel({ lead, redes, aoAbrir }) {
+function CartaoArrastavel({ lead, redes, aoAbrir, aoLigacao }) {
   const { attributes, listeners, setNodeRef, isDragging } = useDraggable({ id: lead.id });
   return (
     <div ref={setNodeRef} {...listeners} {...attributes} className={isDragging ? "fantasma" : ""}>
-      <Cartao lead={lead} redes={redes} aoAbrir={aoAbrir} />
+      <Cartao lead={lead} redes={redes} aoAbrir={aoAbrir} aoLigacao={aoLigacao} />
     </div>
   );
 }
 
-function Coluna({ etapa, leads, redes, aoAbrir }) {
+function Coluna({ etapa, leads, redes, aoAbrir, aoLigacao }) {
   const { setNodeRef, isOver } = useDroppable({ id: etapa.id });
   return (
     <section ref={setNodeRef} className={`coluna${isOver ? " sobre" : ""}`} aria-label={etapa.nome}>
@@ -53,7 +54,7 @@ function Coluna({ etapa, leads, redes, aoAbrir }) {
       </h2>
       <div className="coluna-cartoes">
         {leads.map((lead) => (
-          <CartaoArrastavel key={lead.id} lead={lead} redes={redes} aoAbrir={aoAbrir} />
+          <CartaoArrastavel key={lead.id} lead={lead} redes={redes} aoAbrir={aoAbrir} aoLigacao={aoLigacao} />
         ))}
         {!leads.length && <p className="vazio">Nenhum lead aqui.</p>}
       </div>
@@ -61,7 +62,7 @@ function Coluna({ etapa, leads, redes, aoAbrir }) {
   );
 }
 
-export default function Quadro({ etapas, leads, redes, aoAbrir, aoMover }) {
+export default function Quadro({ etapas, leads, redes, aoAbrir, aoMover, aoLigacao }) {
   const [arrastado, setArrastado] = useState(null);
   const sensores = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -80,7 +81,7 @@ export default function Quadro({ etapas, leads, redes, aoAbrir, aoMover }) {
                 onDragEnd={soltar} onDragCancel={() => setArrastado(null)}>
       <div className="quadro">
         {etapas.map((etapa) => (
-          <Coluna key={etapa.id} etapa={etapa} redes={redes} aoAbrir={aoAbrir}
+          <Coluna key={etapa.id} etapa={etapa} redes={redes} aoAbrir={aoAbrir} aoLigacao={aoLigacao}
                   leads={leads.filter((l) => (l.etapa || "lead_novo") === etapa.id)} />
         ))}
       </div>

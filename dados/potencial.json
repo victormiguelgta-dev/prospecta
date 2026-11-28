@@ -1,84 +1,10 @@
 {
   "faixas": {
-    "potencial": 70,
-    "talvez": 40
+    "potencial": 50,
+    "talvez": 25
   },
-  "pontos": {
-    "avaliacoes": [
-      [
-        200,
-        20
-      ],
-      [
-        50,
-        15
-      ],
-      [
-        20,
-        10
-      ],
-      [
-        10,
-        6
-      ],
-      [
-        1,
-        3
-      ]
-    ],
-    "nota_google": [
-      [
-        4.5,
-        10
-      ],
-      [
-        4.0,
-        7
-      ],
-      [
-        3.5,
-        4
-      ]
-    ],
-    "avaliacao_recente_dias": [
-      [
-        30,
-        5
-      ],
-      [
-        90,
-        3
-      ]
-    ],
-    "instagram_posts": [
-      [
-        100,
-        5
-      ],
-      [
-        30,
-        3
-      ],
-      [
-        1,
-        1
-      ]
-    ],
-    "horario": 2,
-    "cinco_fotos": 3,
-    "whatsapp": 10,
-    "rede_social": 5,
-    "oportunidade_maps": {
-      "alta": 30,
-      "media": 20,
-      "baixa": 10
-    },
-    "oportunidade_site": {
-      "alta": 10,
-      "media": 5,
-      "baixa": 0
-    }
-  },
+  "maps_bom_saude": 80,
+  "grande_avaliacoes": 300,
   "franquias": [
     "smart fit",
     "smartfit",
