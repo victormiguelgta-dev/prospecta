@@ -168,8 +168,12 @@ def test_migracao_do_banco_antigo(banco, tmp_path):
 def test_sinais_da_ficha_e_auditoria_do_site():
     ficha = {"achou_painel": True, "texto": "Barbearia\nFechado permanentemente", "links": ["https://ifood.com.br/x"],
              "rotulos": ["agendar horário", "rotas"]}
-    assert sinais_da_ficha(ficha) == {"fechado": "permanentemente", "tem_agendar": True, "tem_pedido": True}
-    assert sinais_da_ficha({"achou_painel": False}) == {"fechado": None, "tem_agendar": None, "tem_pedido": None}
+    assert sinais_da_ficha(ficha) == {"fechado": "permanentemente", "tem_agendar": True, "tem_pedido": True,
+                                      "nao_reivindicado": False}
+    assert sinais_da_ficha({"achou_painel": False}) == {"fechado": None, "tem_agendar": None, "tem_pedido": None,
+                                                        "nao_reivindicado": None}
+    sem_dono = {"achou_painel": True, "texto": "Barbearia\nReivindicar esta empresa", "links": [], "rotulos": []}
+    assert sinais_da_ficha(sem_dono)["nao_reivindicado"] is True
     html = '<meta name="viewport" content="width=device-width"><a href="https://wa.me/5561998765432">zap</a>' \
            '<a href="https://instagram.com/ze">ig</a> contato@ze.com.br'
     auditoria = auditar_html(html, "http://ze.com.br/", 5200)

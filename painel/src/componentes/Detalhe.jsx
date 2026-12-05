@@ -1,6 +1,7 @@
 // Ficha completa de um lead: contato, próximo passo, histórico, o que vender, redes, mensagem e pacote.
 import { useEffect, useState } from "react";
 import { api, baixarArquivo, dataBr, horaBr, somarDias } from "../api.js";
+import { ganchoDaLigacao, linkWhatsapp, mensagemDiagnostico } from "../regras.js";
 import { montarPacote, nomeDoArquivo, paraMarkdown } from "../pacote.js";
 import { BotoesLigacao, NOMES_FORCA, NOMES_SERVICO, SeloClasse } from "./Selos.jsx";
 
@@ -41,11 +42,14 @@ export default function Detalhe({ id, estado, aoFechar, aoMudar, aoPedir, avisar
   const [congelar, setCongelar] = useState({ data: somarDias(30), motivo: "Parou de responder" });
   const [arquivar, setArquivar] = useState({ motivo: MOTIVOS_ARQUIVO[0], outro: "" });
   const [pacote, setPacote] = useState("");
+  const [contatoDono, setContatoDono] = useState({ dono_nome: "", atendente: "", melhor_horario: "" });
 
   function receber(dados) {
     setLead(dados);
     setMensagem(dados.mensagem || "");
     setPasso({ texto: dados.proximo_passo || "", data: (dados.data_proximo_passo || "").slice(0, 10) });
+    setContatoDono({ dono_nome: dados.dono_nome || "", atendente: dados.atendente || "",
+                     melhor_horario: dados.melhor_horario || "" });
   }
 
   useEffect(() => {
@@ -81,6 +85,9 @@ export default function Detalhe({ id, estado, aoFechar, aoMudar, aoPedir, avisar
 
   const ia = lead.analise_ia || {};
   const linkWhats = lead.link_whatsapp ? lead.link_whatsapp.split("?")[0] + "?text=" + encodeURIComponent(mensagem) : "";
+  const gancho = ganchoDaLigacao(lead, estado.seu_nome);
+  const diagnostico = mensagemDiagnostico(lead, estado.seu_nome);
+  const linkDiagnostico = linkWhatsapp(lead, diagnostico);
   const fora = lead.estado !== "ativo";
 
   // Trabalho pesado vira pedido na fila: quem faz é o trabalhador do PC
@@ -146,8 +153,8 @@ export default function Detalhe({ id, estado, aoFechar, aoMudar, aoPedir, avisar
 
       {!fora || lead.estado === "congelado" ? (
         <div className="acoes-ligacao">
-          <BotoesLigacao lead={lead} aoLigacao={(l, atendeu) =>
-            !ocupado && acao(() => api.registrarLigacao(l.id, atendeu), atendeu ? "Atendeu: anotado" : "Não atendeu: anotado")} />
+          <BotoesLigacao lead={lead} aoLigacao={(l, resultado) =>
+            !ocupado && acao(() => api.registrarLigacao(l.id, resultado), "Ligação anotada no histórico")} />
         </div>
       ) : null}
 
@@ -200,6 +207,46 @@ export default function Detalhe({ id, estado, aoFechar, aoMudar, aoPedir, avisar
           <button className="btn btn-primario" disabled={ocupado}>Arquivar</button>
         </form>
       )}
+
+      <Secao titulo="Antes de ligar">
+        <form className="form-dono" onSubmit={(e) => {
+          e.preventDefault();
+          acao(() => api.editar(lead.id, contatoDono), "Salvo");
+        }}>
+          <label>Nome do dono
+            <input id="dono-nome" placeholder="Ex.: Dr. Marcos" value={contatoDono.dono_nome}
+                   onChange={(e) => setContatoDono({ ...contatoDono, dono_nome: e.target.value })} />
+          </label>
+          <label>Quem atende
+            <input id="dono-atendente" placeholder="Ex.: Júlia, recepção" value={contatoDono.atendente}
+                   onChange={(e) => setContatoDono({ ...contatoDono, atendente: e.target.value })} />
+          </label>
+          <label>Melhor horário
+            <input id="dono-horario" placeholder="Ex.: 8h às 9h" value={contatoDono.melhor_horario}
+                   onChange={(e) => setContatoDono({ ...contatoDono, melhor_horario: e.target.value })} />
+          </label>
+          <button className="btn" disabled={ocupado}>Salvar</button>
+        </form>
+
+        <div className="gancho">
+          <p className="gancho-rotulo">Se atender um funcionário</p>
+          <p>“{gancho.atendente}”</p>
+          <p className="gancho-rotulo">Se perguntarem “do que se trata?”</p>
+          <p>“{gancho.se_perguntar}”</p>
+          <p className="gancho-rotulo">Com o dono</p>
+          <p>“{gancho.dono}”</p>
+          <p className="ajuda">Depois que ele responder: “Eu ajudo negócios aqui da região a ficarem mais visíveis e passarem
+            mais confiança no Google. Posso passar aí para te mostrar em 10 minutos, ou prefere que eu mande uns prints no WhatsApp?”</p>
+        </div>
+
+        <div className="linha">
+          {linkDiagnostico
+            ? <a className="btn btn-whats" href={linkDiagnostico} target="_blank" rel="noreferrer">Mandar diagnóstico no WhatsApp</a>
+            : <span className="vazio">Sem celular: copie o diagnóstico e mande pelo WhatsApp do negócio.</span>}
+          <button className="btn" onClick={() => copiar(diagnostico, "Diagnóstico copiado")}>Copiar diagnóstico</button>
+        </div>
+        <p className="ajuda">Mande junto 1 ou 2 prints do perfil dele no Google, com o problema à vista.</p>
+      </Secao>
 
       <Secao titulo="Próximo passo">
         <form className="form-linha" onSubmit={(e) => {

@@ -10,7 +10,7 @@ from core.potencial import PESOS_PADRAO, calcular, motivo_descarte
 
 def test_saude_do_maps_conta_os_problemas():
     nota, problemas = saude_maps(lead_exemplo())
-    assert "1 avaliação negativa sem resposta" in problemas
+    assert "1 avaliação negativa sem resposta (a mais recente há 2 semanas)" in problemas
     assert "Só 2 fotos na ficha" in problemas
     assert "Sem descrição do negócio" in problemas
     assert any("Nenhuma das últimas 6 avaliações" in p for p in problemas)
@@ -71,25 +71,36 @@ def test_ia_soma_evidencias_e_servicos():
     assert juntas[0]["forca"] == "media"
 
 
+def test_perfil_sem_dono_e_o_problema_mais_grave():
+    nota, problemas = saude_maps(lead_exemplo(sinais={"nao_reivindicado": True}, avaliacoes_lidas=[], fotos=None,
+                                              descricao="d"))
+    assert problemas == ["Perfil sem dono cadastrado no Google (qualquer um pode sugerir mudanças)"]
+    assert nota == 75
+
+
 def test_nota_e_classe():
-    # Quanto pior o Maps, maior a nota: nota = soma dos problemas = 100 - saúde do Maps
+    # Quanto pior o Maps, maior a nota (soma dos problemas) + 10 se dá para falar direto com o dono
     resultado = calcular(lead_exemplo(), PESOS_PADRAO)
-    assert resultado["nota_potencial"] == sum(d["pontos"] for d in resultado["nota_detalhe"]) == 55
+    assert resultado["nota_potencial"] == sum(d["pontos"] for d in resultado["nota_detalhe"]) == 55 + 10
     assert resultado["saude_maps"] == 45
     assert resultado["classe"] == "potencial"
-    assert resultado["nota_detalhe"][0] == {"sinal": "1 avaliação negativa sem resposta", "pontos": 20}
-    bom = calcular(lead_exemplo(descricao="d", fotos=["f"] * 10, avaliacoes_lidas=[], sinais={}), PESOS_PADRAO)
+    assert resultado["nota_detalhe"][0]["pontos"] == 20
+    assert resultado["nota_detalhe"][-1]["sinal"].startswith("Tem celular/WhatsApp")
+    bom = calcular(lead_exemplo(descricao="d", fotos=["f"] * 10, avaliacoes_lidas=[], sinais={}, whatsapp="",
+                                telefone="(61) 3333-4444"), PESOS_PADRAO)
     assert bom["nota_potencial"] == 0 and bom["classe"] == "pouco"
 
 
 def test_faixas_das_classes():
     pesos = {**PESOS_PADRAO, "faixas": {"potencial": 50, "talvez": 25}}
+    fixo = {"whatsapp": "", "telefone": "(61) 3333-4444"}
     # Só sem horário e sem descrição: 20 pontos, pouco potencial
     pouco = calcular(lead_exemplo(avaliacoes=50, avaliacoes_lidas=[], fotos=["f"] * 10, sinais={},
-                                  descricao="", horario=[]), pesos)
+                                  descricao="", horario=[], **fixo), pesos)
     assert pouco["nota_potencial"] == 20 and pouco["classe"] == "pouco"
     # Poucas avaliações + poucas fotos: 30 pontos, talvez
-    talvez = calcular(lead_exemplo(avaliacoes=5, avaliacoes_lidas=[], fotos=["f"], sinais={}, descricao="d"), pesos)
+    talvez = calcular(lead_exemplo(avaliacoes=5, avaliacoes_lidas=[], fotos=["f"], sinais={}, descricao="d",
+                                   **fixo), pesos)
     assert talvez["nota_potencial"] == 30 and talvez["classe"] == "talvez"
 
 
@@ -101,9 +112,12 @@ def test_descarte():
     assert motivo_descarte(lead_exemplo(), PESOS_PADRAO) == ""
     # Negócio grande não é o público
     assert motivo_descarte(lead_exemplo(avaliacoes=450), PESOS_PADRAO) == "Negócio grande: 450 avaliações no Google"
-    # Maps bem cuidado e site próprio: fora da carteira
-    bem_cuidado = lead_exemplo(situacao_site="site_proprio", site="https://ze.com.br", descricao="d",
-                               fotos=["f"] * 10, avaliacoes_lidas=[], sinais={})
-    assert motivo_descarte(bem_cuidado, PESOS_PADRAO).startswith("Maps já bem cuidado")
-    # Maps bem cuidado mas SEM site continua (dá para vender site)
-    assert motivo_descarte({**bem_cuidado, "situacao_site": "sem_site", "site": ""}, PESOS_PADRAO) == ""
+    # Quem já tem site (próprio ou gratuito) não entra, mesmo com o Maps ruim
+    assert motivo_descarte(lead_exemplo(situacao_site="site_proprio"), PESOS_PADRAO) == "Já tem site"
+    assert motivo_descarte(lead_exemplo(situacao_site="site_fraco"), PESOS_PADRAO) == "Já tem site"
+    assert motivo_descarte(lead_exemplo(situacao_site="fora_do_ar"), PESOS_PADRAO) == ""
+    # Negócio parado: a avaliação mais recente tem mais de 6 meses
+    parado = lead_exemplo(avaliacoes_lidas=[{"estrelas": 5, "texto": "ok", "dias": 400, "quando": "há 1 ano"}])
+    assert motivo_descarte(parado, PESOS_PADRAO).startswith("Negócio parado")
+    # Sem avaliações lidas (o bot não leu) ou negócio novo: não descarta
+    assert motivo_descarte(lead_exemplo(avaliacoes_lidas=[], avaliacoes=0), PESOS_PADRAO) == ""

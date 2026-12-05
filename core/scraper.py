@@ -5,7 +5,8 @@ Recebe o nicho e as regiões escolhidos no painel. Para cada local ele:
   1. pula se já está no banco (pelo ID do Maps);
   2. pega nome, categoria, endereço, telefone, site, nota, avaliações, horário e descrição;
   3. junta os links de redes sociais que aparecem na ficha;
-  4. vê se o negócio está fechado e se tem botão de agendar ou de pedido online;
+  4. vê se o negócio está fechado, se o perfil não tem dono cadastrado ("Reivindicar esta empresa")
+     e se tem botão de agendar ou de pedido online;
   5. classifica o site e, se existir, abre para ver se está no ar, tem HTTPS e versão de celular;
   6. lê as avaliações mais recentes (só para classificar: dores, respostas do dono);
   7. pega os links das fotos e da logo (para o pacote do site; nada é baixado);
@@ -77,6 +78,9 @@ TEXTOS_AGENDAR = ("agendar", "reservar", "fazer uma reserva", "marcar horário",
 TEXTOS_PEDIDO = ("fazer pedido", "pedir on-line", "pedir online", "peça on-line", "pedido on-line", "cardápio",
                  "order online")
 TEXTOS_RESPOSTA = ("resposta do proprietário", "response from the owner")
+# O Google mostra isso quando o perfil não tem dono cadastrado
+TEXTOS_REIVINDICAR = ("reivindicar esta empresa", "reivindicar empresa", "é proprietário desta empresa",
+                      "own this business", "claim this business")
 
 MAX_FOTOS = 10
 MAX_AVALIACOES = 12
@@ -162,7 +166,7 @@ def sinais_da_ficha(ficha: dict) -> dict:
     para a nota não punir o lead por uma falha do bot.
     """
     if not ficha.get("achou_painel"):
-        return {"fechado": None, "tem_agendar": None, "tem_pedido": None}
+        return {"fechado": None, "tem_agendar": None, "tem_pedido": None, "nao_reivindicado": None}
     texto = ficha.get("texto", "")
     fechado = None
     for tipo, frases in TEXTOS_FECHADO.items():
@@ -172,7 +176,10 @@ def sinais_da_ficha(ficha: dict) -> dict:
     links = " ".join(ficha.get("links", [])).lower()
     tem_agendar = any(any(t in r for t in TEXTOS_AGENDAR) for r in rotulos)
     tem_pedido = any(any(t in r for t in TEXTOS_PEDIDO) for r in rotulos) or "ifood.com.br" in links
-    return {"fechado": fechado, "tem_agendar": tem_agendar, "tem_pedido": tem_pedido}
+    texto_minusculo = texto.lower()
+    nao_reivindicado = any(t in texto_minusculo or any(t in r for r in rotulos) for t in TEXTOS_REIVINDICAR)
+    return {"fechado": fechado, "tem_agendar": tem_agendar, "tem_pedido": tem_pedido,
+            "nao_reivindicado": nao_reivindicado}
 
 
 async def _rolar_galeria(page):

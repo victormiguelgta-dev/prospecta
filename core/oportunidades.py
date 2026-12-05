@@ -20,6 +20,7 @@ FORCAS = {"alta": 3, "media": 2, "baixa": 1}
 
 # Penalidades da Saúde do Maps (0 a 100). Um sinal desconhecido nunca tira pontos.
 PENALIDADES = {
+    "nao_reivindicado": 25,
     "negativas_sem_resposta": 20,
     "poucas_avaliacoes": 15,
     "poucas_fotos": 15,
@@ -38,6 +39,9 @@ def _plural(n, singular, plural):
 def problemas_do_maps(lead: dict) -> list:
     """Problemas do perfil no Maps como (pontos, texto), do mais grave para o mais leve."""
     problemas = []   # (penalidade, texto)
+    if (lead.get("sinais") or {}).get("nao_reivindicado"):
+        problemas.append((PENALIDADES["nao_reivindicado"],
+                          "Perfil sem dono cadastrado no Google (qualquer um pode sugerir mudanças)"))
     total = lead.get("avaliacoes")
     if total is not None and total < 10:
         texto = "Nenhuma avaliação no Google" if total == 0 else f"Só {_plural(total, 'avaliação', 'avaliações')} no Google"
@@ -66,8 +70,11 @@ def problemas_do_maps(lead: dict) -> list:
     if lidas:
         negativas = [a for a in lidas if (a.get("estrelas") or 5) <= 2 and a.get("respondida") is False]
         if negativas:
+            mais_recente = min(negativas, key=lambda a: a.get("dias") if a.get("dias") is not None else 10 ** 6)
+            quando = f" (a mais recente {mais_recente['quando']})" if mais_recente.get("quando") else ""
             problemas.append((PENALIDADES["negativas_sem_resposta"],
-                              f"{_plural(len(negativas), 'avaliação negativa', 'avaliações negativas')} sem resposta"))
+                              f"{_plural(len(negativas), 'avaliação negativa', 'avaliações negativas')} "
+                              f"sem resposta{quando}"))
         sabidas = [a for a in lidas if a.get("respondida") is not None]
         if len(sabidas) >= 5 and not any(a["respondida"] for a in sabidas):
             problemas.append((PENALIDADES["dono_nao_responde"],

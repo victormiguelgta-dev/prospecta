@@ -24,7 +24,7 @@ O sistema **não gera sites**. Ele pesquisa, classifica e organiza; quem decide 
 
 ### A nota: quanto pior o Maps, maior
 
-A nota (0 a 100) é a soma dos problemas do perfil no Google Maps: poucas avaliações, poucas fotos, sem horário, sem descrição, sem site, avaliações negativas sem resposta, dono que não responde. Perfil péssimo = nota alta = cliente mais fácil de vender.
+A nota (0 a 100) é a soma dos problemas do perfil no Google Maps: perfil sem dono cadastrado ("Reivindicar esta empresa", o mais grave), poucas avaliações, poucas fotos, sem horário, sem descrição, sem site, avaliações negativas sem resposta, dono que não responde. Perfil péssimo = nota alta = cliente mais fácil de vender. Quem tem celular/WhatsApp ganha mais 10 pontos (dá para falar direto com o dono).
 
 | Nota | Classe |
 |---|---|
@@ -43,16 +43,18 @@ Cada oportunidade vem com a **prova** (ex.: "3 avaliações negativas sem respos
 
 ### Quem sai do quadro sozinho
 
-O bot descarta (e manda para "Arquivados") quem está **fechado** no Google, quem **não tem telefone**, **redes e franquias** (o contato do Maps não é o dono), **negócios grandes** (300 avaliações ou mais) e quem **já tem o Maps bem cuidado e site próprio**. Poucas avaliações nunca eliminam ninguém.
+O bot descarta (e manda para "Arquivados") quem está **fechado** no Google, quem **não tem telefone**, **redes e franquias** (o contato do Maps não é o dono), **negócios grandes** (300 avaliações ou mais), quem **já tem site** (próprio ou gratuito, mesmo com o Maps ruim) e **negócio parado** (nenhuma avaliação nos últimos 6 meses). Poucas avaliações nunca eliminam ninguém.
 
 ### Carteira e ligações
 
-A aba **Carteira** mostra todos os leads para trabalhar (no quadro ou congelados), do Maps pior para o melhor. Em cada lead tem **Atendeu? Sim / Não**:
+A aba **Carteira** mostra todos os leads para trabalhar (no quadro ou congelados), do Maps pior para o melhor. Em cada lead tem **Quem atendeu? Dono / Funcionário / Ninguém**:
 
-- **Sim**: anota no histórico e o lead novo passa para **Em contato**;
-- **Não**: anota a tentativa (1ª, 2ª...) e o lead continua onde está.
+- **Dono**: anota no histórico e o lead novo passa para **Em contato**;
+- **Funcionário** ou **Ninguém**: anota a tentativa (1ª, 2ª...) e o lead continua onde está (ainda falta falar com o dono).
 
-O filtro **Não liguei / Atendeu / Não atendeu** aparece na Carteira e no Quadro.
+Na ficha, o bloco **Antes de ligar** guarda o nome do dono, quem atende e o melhor horário, e mostra as frases prontas da ligação (para o funcionário e para o dono), montadas com o problema mais forte do perfil. O botão **Mandar diagnóstico no WhatsApp** monta a mensagem com os problemas do perfil.
+
+O filtro **Não liguei / Falei com o dono / Só funcionário / Não atendeu** aparece na Carteira e no Quadro.
 
 ### Etapas do quadro e o que fica fora dele
 
@@ -159,7 +161,8 @@ Os pesos ficam em `dados/potencial.json`:
 
 - `faixas`: onde começa cada classe (50 e 25);
 - `grande_avaliacoes`: a partir de quantas avaliações o negócio é grande demais (300);
-- `maps_bom_saude`: saúde do Maps a partir da qual, com site próprio, o lead sai da carteira (80);
+- `dias_sem_avaliacao`: sem nenhuma avaliação há mais dias que isso, o negócio é considerado parado (180);
+- `pontos_celular`: pontos a mais para quem tem celular/WhatsApp (10);
 - `franquias`: nomes de redes que o bot descarta.
 
 Quanto cada problema do Maps vale fica em `PENALIDADES`, no topo de `core/oportunidades.py`.
@@ -178,7 +181,7 @@ Depois de mudar os pesos, use **Configurações → Reanalisar todos os leads**.
 ```
 trabalhador.py          roda no PC: pega os pedidos da fila, faz backup diário
 migrar_para_supabase.py leva o banco antigo (SQLite) para o Supabase
-supabase/*.sql          tabelas do banco (leads, contatos, nichos, regiões, pedidos, trabalhador, ajustes, ligação)
+supabase/*.sql          tabelas do banco (leads, contatos, nichos, regiões, pedidos, trabalhador, ajustes, ligação, dono)
 core/
   supabase.py           cliente da API do Supabase (só com requests)
   db.py                 funções do banco usadas pelo bot, pela análise e pela fila

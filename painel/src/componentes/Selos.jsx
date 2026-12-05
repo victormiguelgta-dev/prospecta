@@ -44,19 +44,26 @@ export function Redes({ redes, nomes }) {
   );
 }
 
-// Atendeu? Sim / Não, no cartão, na lista e na ficha. Não abre a ficha nem arrasta o cartão.
+// Quem atendeu? Dono / Funcionário / Ninguém, no cartão, na lista e na ficha.
+// Os cliques não abrem a ficha nem arrastam o cartão.
+const OPCOES_LIGACAO = [
+  { id: "atendeu", nome: "Dono", classe: "ligacao-sim" },
+  { id: "funcionario", nome: "Funcionário", classe: "ligacao-meio" },
+  { id: "nao_atendeu", nome: "Ninguém", classe: "ligacao-nao" },
+];
+
 export function BotoesLigacao({ lead, aoLigacao }) {
   if (!aoLigacao) return null;
   const parar = (e) => e.stopPropagation();
   return (
     <span className="ligacao" onClick={parar} onPointerDown={parar}>
       <span className="ligacao-rotulo">
-        Atendeu?{lead.tentativas > 0 && <small> · {lead.tentativas}x</small>}
+        Quem atendeu?{lead.tentativas > 0 && <small> · {lead.tentativas}x</small>}
       </span>
-      <button type="button" className={`ligacao-sim${lead.ligacao === "atendeu" ? " ativo" : ""}`}
-              onClick={() => aoLigacao(lead, true)}>Sim</button>
-      <button type="button" className={`ligacao-nao${lead.ligacao === "nao_atendeu" ? " ativo" : ""}`}
-              onClick={() => aoLigacao(lead, false)}>Não</button>
+      {OPCOES_LIGACAO.map((o) => (
+        <button key={o.id} type="button" className={`${o.classe}${lead.ligacao === o.id ? " ativo" : ""}`}
+                onClick={() => aoLigacao(lead, o.id)}>{o.nome}</button>
+      ))}
     </span>
   );
 }

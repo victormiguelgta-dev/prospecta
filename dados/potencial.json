@@ -3,8 +3,9 @@
     "potencial": 50,
     "talvez": 25
   },
-  "maps_bom_saude": 80,
   "grande_avaliacoes": 300,
+  "dias_sem_avaliacao": 180,
+  "pontos_celular": 10,
   "franquias": [
     "smart fit",
     "smartfit",

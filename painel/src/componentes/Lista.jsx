@@ -26,6 +26,12 @@ export default function Lista({ titulo, ajuda, leads, redes, aoAbrir, aoReativar
                     (lead.regiao || "").split(",")[0]].filter(Boolean).join(" · ")}
                 </span>
                 {lead.motivo && <span className="motivo">{lead.motivo}</span>}
+                {(lead.dono_nome || lead.melhor_horario) && (
+                  <span className="cartao-local">
+                    {[lead.dono_nome && `Dono: ${lead.dono_nome}`, lead.melhor_horario && `Ligar ${lead.melhor_horario}`]
+                      .filter(Boolean).join(" · ")}
+                  </span>
+                )}
               </div>
               <div className="linha-lead-info">
                 <SeloClasse classe={lead.classe} nota={lead.nota_potencial} />

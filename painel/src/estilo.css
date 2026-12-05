@@ -223,10 +223,18 @@ code { font-family: var(--mono); font-size: 0.9em; background: var(--superficie-
 }
 .ligacao button:hover { border-color: var(--texto-suave); }
 .ligacao .ligacao-sim.ativo { background: var(--potencial-fundo); color: var(--potencial); border-color: var(--potencial); }
+.ligacao .ligacao-meio.ativo { background: var(--talvez-fundo); color: var(--talvez); border-color: var(--talvez); }
 .ligacao .ligacao-nao.ativo { background: var(--perigo-fundo); color: var(--perigo); border-color: var(--perigo); }
 .cartao .ligacao { margin-top: 2px; }
 .filtro-ligacao { display: flex; flex-wrap: wrap; gap: 6px; }
 .acoes-ligacao { margin: 4px 0 10px; }
+.form-dono { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+.form-dono label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--texto-suave); }
+.gancho { background: var(--superficie-2); border-radius: 8px; padding: 10px 12px; margin-bottom: 10px; }
+.gancho p { margin: 0 0 8px; }
+.gancho .gancho-rotulo { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.03em;
+  color: var(--texto-suave); margin-bottom: 2px; }
+@media (max-width: 900px) { .form-dono { grid-template-columns: 1fr; } }
 
 /* ---------- Gaveta do lead ---------- */
 .gaveta-fundo { position: fixed; inset: 0; background: rgba(10, 14, 12, 0.35); z-index: 20; display: flex; justify-content: flex-end; }

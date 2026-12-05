@@ -79,3 +79,66 @@ export function enriquecer(lead, seuNome) {
     link_ligar: linkLigar(lead),
   };
 }
+
+// ---------- Gancho da ligação e diagnóstico (a partir dos problemas do Maps) ----------
+// O fato mais forte do perfil, em ordem de impacto. Sempre algo verdadeiro que o bot viu.
+function fatoMaisForte(lead) {
+  const sinais = lead.sinais || {};
+  if (sinais.nao_reivindicado) {
+    return "o perfil de vocês no Google está sem dono cadastrado, então qualquer pessoa pode sugerir mudança de telefone ou endereço";
+  }
+  const negativas = (lead.avaliacoes_lidas || []).filter((a) => (a.estrelas || 5) <= 2 && a.respondida === false);
+  if (negativas.length) {
+    const recente = negativas.reduce((a, b) => ((b.dias ?? 1e6) < (a.dias ?? 1e6) ? b : a));
+    const estrelas = recente.estrelas === 1 ? "1 estrela" : `${recente.estrelas || 1} estrelas`;
+    const quando = recente.quando ? `, ${recente.quando},` : "";
+    return `tem uma avaliação de ${estrelas} de um cliente${quando} que ficou sem resposta no Google, e quem pesquisa vê ela`;
+  }
+  const fotos = sinais.total_fotos ?? (lead.fotos ? lead.fotos.length : null);
+  if (fotos != null && fotos < 5) {
+    const quantas = fotos === 0 ? "sem nenhuma foto" : `com só ${fotos} ${fotos === 1 ? "foto" : "fotos"}`;
+    return `o perfil de vocês no Google aparece ${quantas}, enquanto outros da região aparecem com fachada e tudo`;
+  }
+  if (lead.avaliacoes != null && lead.avaliacoes < 10) {
+    return lead.avaliacoes === 0
+      ? "o perfil de vocês no Google não tem nenhuma avaliação ainda, e quem pesquisa acaba escolhendo quem tem"
+      : `o perfil de vocês no Google tem só ${lead.avaliacoes} avaliações, e quem pesquisa acaba escolhendo quem tem mais`;
+  }
+  if (!(lead.horario || []).length) return "o perfil de vocês no Google está sem horário de funcionamento, e o cliente não sabe se vocês estão abertos";
+  if (!lead.descricao) return "o perfil de vocês no Google está sem descrição dos serviços";
+  if (["sem_site", "so_rede_social", "fora_do_ar"].includes(lead.situacao_site)) {
+    return "quem pesquisa vocês no Google não encontra um site, só o perfil";
+  }
+  return "o perfil de vocês no Google está com pouca informação para quem pesquisa";
+}
+
+const lugar = (lead) => (lead.regiao || "").split(",")[0].trim();
+
+// Duas frases prontas: para quem atende (achar o dono) e para o dono
+export function ganchoDaLigacao(lead, seuNome) {
+  const fato = fatoMaisForte(lead);
+  const eu = `Aqui é o ${seuNome || "…"}${lugar(lead) ? `, aqui de ${lugar(lead)}` : ""}`;
+  const dono = (lead.dono_nome || "").trim();
+  const atendente = dono
+    ? `Oi, bom dia! ${eu}. O ${dono} está? É rapidinho, sobre o perfil de vocês no Google.`
+    : `Oi, bom dia! ${eu}. Quem é o responsável aí, é o dono mesmo? Como é o nome dele?`;
+  return {
+    fato,
+    atendente,
+    se_perguntar: `É que ${fato}. Preciso falar com o responsável rapidinho, é coisa de 2 minutos.`,
+    dono: `Oi${dono ? `, ${dono}` : ""}, tudo bem? ${eu}. Tô ligando rapidinho porque ${fato}. Vocês sabiam?`,
+  };
+}
+
+// Mensagem de WhatsApp com o diagnóstico do perfil (mande junto 1 ou 2 prints do perfil)
+export function mensagemDiagnostico(lead, seuNome) {
+  const problemas = (lead.problemas_maps || []).slice(0, 5);
+  const lista = problemas.length ? problemas.map((p) => `• ${p}`).join("\n") : "• Perfil com pouca informação";
+  const quem = (lead.dono_nome || "").trim();
+  const categoria = (lead.categoria || "").toLowerCase();
+  const onde = [categoria, lugar(lead) && `em ${lugar(lead)}`].filter(Boolean).join(" ");
+  return `Olá${quem ? `, ${quem}` : ""}! Aqui é o ${seuNome || ""}. Como falei, segue o que encontrei no perfil de ${lead.nome} no Google:\n\n${lista}\n\n`
+    + `Isso faz quem pesquisa ${onde || "na região"} escolher outro lugar. Eu resolvo isso: perfil completo, fotos do local e avaliações respondidas, `
+    + "para vocês ganharem mais visibilidade e passarem mais confiança para o cliente.\n\nPosso te mostrar em 10 minutos?"
+    + (lead.maps_url ? `\n\nSeu perfil: ${lead.maps_url}` : "");
+}

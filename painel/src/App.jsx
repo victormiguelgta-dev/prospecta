@@ -20,7 +20,8 @@ const FILTROS_VAZIOS = { texto: "", nicho: "", classe: "", servico: "", ligacao:
 const FILTROS_LIGACAO = [
   { id: "", nome: "Todos" },
   { id: "nao_liguei", nome: "Não liguei" },
-  { id: "atendeu", nome: "Atendeu" },
+  { id: "atendeu", nome: "Falei com o dono" },
+  { id: "funcionario", nome: "Só funcionário" },
   { id: "nao_atendeu", nome: "Não atendeu" },
 ];
 
@@ -154,14 +155,15 @@ export default function App() {
     }
   }
 
-  async function registrarLigacao(lead, atendeu) {
+  async function registrarLigacao(lead, resultado) {
     // Mostra na hora; o banco confirma em seguida
-    const marcar = (l) => (l.id === lead.id ? { ...l, ligacao: atendeu ? "atendeu" : "nao_atendeu" } : l);
+    const marcar = (l) => (l.id === lead.id ? { ...l, ligacao: resultado } : l);
     setLeads((lista) => lista.map(marcar));
     setFora((lista) => lista.map(marcar));
     try {
-      await api.registrarLigacao(lead.id, atendeu);
-      avisar(atendeu ? `${lead.nome}: atendeu` : `${lead.nome}: não atendeu`);
+      await api.registrarLigacao(lead.id, resultado);
+      avisar({ atendeu: `${lead.nome}: falou com o dono`, funcionario: `${lead.nome}: atendeu um funcionário`,
+               nao_atendeu: `${lead.nome}: não atendeu` }[resultado]);
       recarregar();
     } catch (e) {
       avisar(e.message, "erro");
@@ -269,7 +271,7 @@ export default function App() {
         {aba === "carteira" && (
           <Lista titulo="Carteira de leads" leads={fora} redes={estado.redes} aoAbrir={setAberto}
                  aoLigacao={registrarLigacao} mostrarData
-                 ajuda="Todos os leads para trabalhar, do Maps mais fraco para o mais bem cuidado (nota maior = Maps pior = mais fácil de vender). Depois de ligar, marque se atendeu."
+                 ajuda="Todos os leads para trabalhar, do Maps mais fraco para o mais bem cuidado (nota maior = Maps pior = mais fácil de vender). Depois de ligar, marque quem atendeu: o dono, um funcionário ou ninguém."
                  vazio="Nenhum lead com esses filtros." />
         )}
 

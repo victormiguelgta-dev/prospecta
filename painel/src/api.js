@@ -12,7 +12,7 @@ const COLUNAS_LISTA = [
   "situacao_site", "instagram", "redes", "instagram_seguidores", "instagram_posts", "logo_url", "maps_url",
   "nota", "avaliacoes", "nota_potencial", "classe", "saude_maps", "oportunidades", "servico_principal",
   "analise_ia", "etapa", "estado", "motivo", "proximo_passo", "data_proximo_passo", "etapa_em", "criado_em",
-  "ligacao", "ligacao_em", "tentativas",
+  "ligacao", "ligacao_em", "tentativas", "dono_nome", "atendente", "melhor_horario",
 ].join(",");
 const PAGINA = 1000;   // o Supabase devolve no máximo 1000 linhas por vez
 
@@ -38,6 +38,8 @@ async function todas(montar) {
 function limparTexto(texto) {
   return String(texto || "").replace(/[,()*%"\\]/g, " ").replace(/\s+/g, " ").trim();
 }
+
+const TEXTOS_LIGACAO = { atendeu: "Falei com o dono", funcionario: "Atendeu um funcionário", nao_atendeu: "Não atendeu" };
 
 let seuNome = "";
 const comLinks = (lead) => enriquecer(lead, seuNome);
@@ -86,7 +88,7 @@ export const api = {
       por_estado: { ativo: 0, congelado: 0, arquivado: 0, descartado: 0 },
       ligar_hoje: 0,
       carteira: 0,
-      por_ligacao: { nao_liguei: 0, atendeu: 0, nao_atendeu: 0 },
+      por_ligacao: { nao_liguei: 0, atendeu: 0, funcionario: 0, nao_atendeu: 0 },
     };
     for (const l of contagem) {
       resumo.por_estado[l.estado] = (resumo.por_estado[l.estado] || 0) + 1;
@@ -121,7 +123,7 @@ export const api = {
   },
 
   // estado: um estado ("ativo") ou uma lista (["ativo", "congelado"]).
-  // ligacao: "" (todos), "nao_liguei", "atendeu" ou "nao_atendeu".
+  // ligacao: "" (todos), "nao_liguei", "atendeu" (o dono), "funcionario" ou "nao_atendeu".
   async leads({ texto = "", nicho = "", classe = "", servico = "", estado = "ativo", ligacao = "" } = {}) {
     const linhas = await todas(() => {
       let consulta = supabase.from("leads").select(COLUNAS_LISTA);
@@ -174,18 +176,20 @@ export const api = {
     return api.lead(id);
   },
 
-  // Botões Atendeu / Não atendeu. Atendeu: o lead novo passa para "Em contato".
-  // Não atendeu: continua onde está (ainda não há informação dele), só conta a tentativa.
-  async registrarLigacao(id, atendeu) {
+  // Quem atendeu: "atendeu" (o dono), "funcionario" ou "nao_atendeu".
+  // Dono: o lead novo passa para "Em contato". Funcionário ou ninguém: continua onde está
+  // (ainda falta falar com o dono), só conta a tentativa.
+  async registrarLigacao(id, resultado) {
+    if (!TEXTOS_LIGACAO[resultado]) throw new Error("Resultado de ligação inválido");
     const lead = await leadAtual(id);
     const tentativas = (lead.tentativas || 0) + 1;
-    const campos = { ligacao: atendeu ? "atendeu" : "nao_atendeu", ligacao_em: new Date().toISOString(), tentativas };
-    if (atendeu && (lead.etapa || "lead_novo") === "lead_novo") {
+    const campos = { ligacao: resultado, ligacao_em: new Date().toISOString(), tentativas };
+    if (resultado === "atendeu" && (lead.etapa || "lead_novo") === "lead_novo") {
       campos.etapa = "em_contato";
       if (lead.estado === "descartado") campos.estado = "ativo";
     }
     await atualizarLead(id, campos);
-    await anotar(id, atendeu ? "Atendeu" : `Não atendeu (${tentativas}ª tentativa)`, "ligacao");
+    await anotar(id, `${TEXTOS_LIGACAO[resultado]} (${tentativas}ª ligação)`, "ligacao");
     if (campos.etapa) await anotar(id, `Movido para ${NOMES_ETAPA.em_contato}`);
     return api.lead(id);
   },
