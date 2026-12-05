@@ -54,6 +54,8 @@ A aba **Carteira** mostra todos os leads para trabalhar (no quadro ou congelados
 
 Na ficha, o bloco **Antes de ligar** guarda o nome do dono, quem atende e o melhor horário, e mostra as frases prontas da ligação (para o funcionário e para o dono), montadas com o problema mais forte do perfil. O botão **Mandar diagnóstico no WhatsApp** monta a mensagem com os problemas do perfil.
 
+A aba **Scripts** guarda a base de roteiros por categoria (funcionário atendeu, "do que se trata?", dono atendeu, objeções, WhatsApp, visita). Dá para copiar, editar, criar e apagar; fica no banco, igual no PC e no celular.
+
 O filtro **Não liguei / Falei com o dono / Só funcionário / Não atendeu** aparece na Carteira e no Quadro.
 
 ### Etapas do quadro e o que fica fora dele
@@ -181,7 +183,7 @@ Depois de mudar os pesos, use **Configurações → Reanalisar todos os leads**.
 ```
 trabalhador.py          roda no PC: pega os pedidos da fila, faz backup diário
 migrar_para_supabase.py leva o banco antigo (SQLite) para o Supabase
-supabase/*.sql          tabelas do banco (leads, contatos, nichos, regiões, pedidos, trabalhador, ajustes, ligação, dono)
+supabase/*.sql          tabelas do banco (leads, contatos, nichos, regiões, pedidos, trabalhador, ajustes, ligação, dono, scripts)
 core/
   supabase.py           cliente da API do Supabase (só com requests)
   db.py                 funções do banco usadas pelo bot, pela análise e pela fila

@@ -293,6 +293,20 @@ export const api = {
     return limpas;
   },
 
+  // ---------- Scripts (aba Scripts) ----------
+  scripts: async () => conferir(await supabase.from("scripts").select("*").order("categoria").order("ordem").order("id")),
+
+  async salvarScript({ id, categoria, titulo, texto, ordem }) {
+    const dados = { categoria: (categoria || "").trim(), titulo: (titulo || "").trim(), texto: texto || "" };
+    if (!dados.categoria || !dados.titulo) throw new Error("O script precisa de categoria e título.");
+    if (id) return conferir(await supabase.from("scripts").update(dados).eq("id", id).select().single());
+    return conferir(await supabase.from("scripts").insert({ ...dados, ordem: ordem ?? 99 }).select().single());
+  },
+
+  async apagarScript(id) {
+    conferir(await supabase.from("scripts").delete().eq("id", id));
+  },
+
   async salvarSeuNome(nome) {
     conferir(await supabase.from("ajustes").upsert({ chave: "seu_nome", valor: nome.trim() }));
     seuNome = nome.trim();

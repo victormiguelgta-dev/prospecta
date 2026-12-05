@@ -6,6 +6,7 @@ import Config from "./componentes/Config.jsx";
 import Detalhe from "./componentes/Detalhe.jsx";
 import Lista from "./componentes/Lista.jsx";
 import Quadro from "./componentes/Quadro.jsx";
+import Scripts from "./componentes/Scripts.jsx";
 
 const ABAS = [
   { id: "carteira", nome: "Carteira" },
@@ -13,6 +14,7 @@ const ABAS = [
   { id: "ligar", nome: "Ligar hoje" },
   { id: "congelados", nome: "Congelados" },
   { id: "arquivados", nome: "Arquivados" },
+  { id: "scripts", nome: "Scripts" },
   { id: "busca", nome: "Nova busca" },
   { id: "config", nome: "Configurações" },
 ];
@@ -296,6 +298,7 @@ export default function App() {
                  ajuda="Sem interesse agora (arquivados por você) e descartados pelo bot (fechado, sem telefone, franquia, negócio grande ou Maps já bem cuidado com site)."
                  vazio="Nenhum lead arquivado." />
         )}
+        {aba === "scripts" && <Scripts avisar={avisar} />}
         {aba === "busca" && (
           <Busca estado={estado} nichos={nichos} regioes={regioes} pedidos={pedidos} avisar={avisar} aoPedir={aoPedir} />
         )}
